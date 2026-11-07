@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<details th:fragment="facet(g)" class="filter-facet" th:open="${filter.attrGroups.containsKey(g.attributeId)}">
+    <summary><span th:text="${g.name}">Thông số</span><span class="facet-toggle" aria-hidden="true">+</span></summary>
+    <div class="facet-values">
+        <label th:each="v : ${g.values}">
+            <input type="checkbox" name="attr" th:value="${g.attributeId + ':' + v.value}" th:checked="${#lists.contains(filter.attr, g.attributeId + ':' + v.value)}">
+            <span th:text="${v.value}">Giá trị</span><small th:text="${v.count}">0</small>
+        </label>
+    </div>
+</details>
+</body></html>

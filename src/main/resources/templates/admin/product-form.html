@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head(${form.id == null} ? 'Thêm sản phẩm' : 'Sửa sản phẩm')}"><link rel="icon" type="image/png" th:href="@{/images/brand/pc-favicon-transparent.png(v=6)}">
+<link rel="stylesheet" th:href="@{/css/ui-polish.css(v=13)}">
+</head>
+<body class="admin-ui">
+<nav th:replace="~{fragments/admin :: nav('products')}"></nav>
+
+<link rel="stylesheet" th:href="@{/css/admin-product-form.css}">
+<main class="container py-4 product-editor">
+    <h1 class="fs-3 fw-bold mb-3" style="color: var(--brand-dark)" th:text="${form.id == null} ? 'Thêm sản phẩm' : 'Sửa sản phẩm'">Sản phẩm</h1>
+
+    <form th:action="@{/admin/products/save}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate>
+        <input type="hidden" th:field="*{id}">
+        <input type="hidden" th:field="*{thumbnail}">
+
+        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+            <div th:each="e : ${#fields.globalErrors()}" th:text="${e}"></div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="admin-card">
+                    <h2 class="fs-5 mb-3">Thông tin chung</h2>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label" for="sku">Mã SKU</label>
+                            <input id="sku" class="form-control" th:field="*{sku}" th:errorclass="is-invalid">
+                            <div class="invalid-feedback" th:errors="*{sku}"></div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="name">Tên sản phẩm</label>
+                            <input id="name" class="form-control" th:field="*{name}" th:errorclass="is-invalid">
+                            <div class="invalid-feedback" th:errors="*{name}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="price">Giá bán (₫)</label>
+                            <!-- Đổi type="number" thành type="text" -->
+                            <input id="price" type="text" class="form-control"
+                                   th:name="price"
+                                   th:value="${form.price != null ? #numbers.formatDecimal(form.price, 0, 0) : ''}"
+                                   th:errorclass="is-invalid">
+                            <div class="invalid-feedback" th:errors="*{price}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="stockQuantity">Tồn kho</label>
+                            <input id="stockQuantity" type="number" min="0" class="form-control" th:field="*{stockQuantity}" th:errorclass="is-invalid">
+                            <div class="invalid-feedback" th:errors="*{stockQuantity}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="productType">Loại sản phẩm</label>
+                            <select id="productType" class="form-select" th:field="*{productType}" th:errorclass="is-invalid">
+                                <option th:each="t : ${types}" th:value="${t}" th:text="${t.label}"></option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{productType}"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="categoryId">Danh mục</label>
+                            <select id="categoryId" class="form-select" th:field="*{categoryId}" th:errorclass="is-invalid">
+                                <option value="">-- Chọn danh mục --</option>
+                                <option th:each="r : ${categoryRows}" th:value="${r.category.id}" th:text="${r.label}"></option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{categoryId}"></div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="thumbnailFile">Ảnh đại diện (jpg, png, webp, gif – tối đa 5MB)</label>
+                            <div class="d-flex align-items-center gap-3">
+                                <img th:if="${form.thumbnail != null}" class="admin-thumb" style="width: 72px; height: 72px"
+                                     th:src="@{${form.thumbnail}}" alt="Ảnh hiện tại">
+                                <input id="thumbnailFile" type="file" name="thumbnailFile" class="form-control" accept="image/*">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="admin-card">
+                    <h2 class="fs-5 mb-1">Thông số kỹ thuật</h2>
+                    <p class="text-muted small">Để trống nếu sản phẩm không có thông số đó. Nên chọn giá trị gợi ý có sẵn để bộ lọc không bị tách nhóm (ví dụ “DDR4” và “ddr4”).</p>
+                    <div class="spec-tools" hidden>
+                        <label for="specSearch" class="form-label">Tìm thông số</label>
+                        <input id="specSearch" type="search" class="form-control" placeholder="Ví dụ: socket, RAM, công suất…">
+                        <label class="small mt-2"><input id="filledOnly" type="checkbox"> Chỉ hiện thông số đã nhập</label>
+                        <p id="specCount" class="small text-muted mt-2 mb-0" role="status" aria-live="polite"></p>
+                    </div>
+                    <div id="specFields" class="spec-fields">
+                    <div class="spec-field" th:each="a : ${attributes}">
+                        <label class="form-label mb-1" th:for="|attr-${a.id}|" th:text="${a.name}">Thuộc tính</label>
+                        <input class="form-control" th:id="|attr-${a.id}|" th:name="|attrValues[${a.id}]|"
+                               th:value="${form.attrValues[a.id]}" th:attr="list=|dl-${a.id}|" autocomplete="off">
+                        <datalist th:id="|dl-${a.id}|">
+                            <option th:each="v : ${suggestions[a.id]}" th:value="${v}"></option>
+                        </datalist>
+                    </div>
+                    </div>
+                    <p id="specEmpty" class="text-muted small mt-3" hidden>Không có thông số phù hợp.</p>
+                    <p th:if="${attributes.isEmpty()}" class="text-muted">
+                        Chưa có thuộc tính nào. <a th:href="@{/admin/attributes}">Tạo thuộc tính</a> trước.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="editor-actions d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-cta px-4">Lưu sản phẩm</button>
+            <a class="btn btn-outline-secondary" th:href="@{/admin/products}">Hủy</a>
+        </div>
+    </form>
+</main>
+<footer th:replace="~{fragments/admin :: footer}"></footer>
+<script>
+(() => {
+    const input = document.getElementById('thumbnailFile');
+    const form = input.form;
+    const error = document.createElement('div');
+    error.className = 'text-danger small mt-2';
+    error.setAttribute('role', 'alert');
+    input.parentElement.after(error);
+    function validImage() {
+        const tooLarge = input.files.length && input.files[0].size > 5 * 1024 * 1024;
+        error.textContent = tooLarge ? 'Ảnh vượt quá 5 MB. Vui lòng chọn ảnh nhỏ hơn trước khi lưu.' : '';
+        input.classList.toggle('is-invalid', Boolean(tooLarge));
+        return !tooLarge;
+    }
+    input.addEventListener('change', validImage);
+    form.addEventListener('submit', event => {
+        if (!validImage()) {
+            event.preventDefault();
+            input.focus();
+        }
+    });
+})();
+</script>
+<script th:src="@{/js/admin-product-form.js}"></script>
+</body>
+</html>

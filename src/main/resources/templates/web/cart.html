@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Giỏ hàng</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+<link rel="icon" type="image/png" th:href="@{/images/brand/pc-favicon-transparent.png(v=6)}">
+<link rel="stylesheet" th:href="@{/css/ui-polish.css(v=13)}">
+</head>
+<body>
+<header th:replace="~{layout/fragments :: header}"></header><div class="container"><p class="alert alert-danger" th:if="${errorMsg}" th:text="${errorMsg}"></p><p class="alert alert-success" th:if="${successMsg}" th:text="${successMsg}"></p></div>
+<div class="cart-shell">
+    <main class="container my-4 purchase-page">
+        <!-- Breadcrumb & Header -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0 small">
+                    <li class="breadcrumb-item"><a href="/products" class="text-decoration-none" style="color: var(--brand-main);">Trang chủ</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Giỏ hàng của bạn</li>
+                </ol>
+            </nav>
+            <div class="d-flex gap-2">
+                <form th:action="@{/cart/clear}" method="post">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-trash3 me-1"></i>Xóa toàn bộ giỏ hàng
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Danh sách sản phẩm trong giỏ -->
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
+                        <h5 class="mb-0 fw-bold" style="color: var(--mono-dark);">
+                            <i class="bi bi-cart3 me-2" style="color: var(--brand-main);"></i>GIỎ HÀNG CỦA BẠN
+                            <span class="badge rounded-pill ms-1" style="background-color: var(--brand-main);" th:text="${cartCount}"></span>
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead class="table-light small text-secondary">
+                                <tr>
+                                    <th class="ps-3" style="min-width: 280px;">Sản phẩm </th>
+                                    <th class="text-center">Đơn giá </th>
+                                    <th class="text-center" style="width: 150px;">Số lượng </th>
+                                    <th class="text-end">Thành tiền</th>
+                                    <th class="text-center pe-3">===</th>
+                                </tr>
+                                </thead>
+                                <tbody id="cartTableBody">
+                                <th:block th:each="item,it : ${listSP}">
+                                <tr class="table-primary" th:if="${item.groupId != null and (it.first or listSP[it.index - 1].groupId != item.groupId)}"><td colspan="5"><div class="d-flex justify-content-between align-items-center"><strong th:text="${item.groupName}"></strong><form th:action="@{/cart/builds/remove}" method="post"><input type="hidden" name="groupId" th:value="${item.groupId}"><button class="btn btn-sm btn-outline-danger">Xóa cấu hình</button></form></div></td></tr><tr>
+                                    <td class="ps-3 py-3">
+                                        <div class="d-flex align-items-center gap-3">
+                                            <!-- Hiển thị ảnh thumbnail của product -->
+                                            <img th:src="${item.product.thumbnail}" alt="Thumbnail" class="rounded border" style="width: 64px; height: 64px; object-fit: cover;">
+                                            <div>
+                                                <div class="mb-1">
+                                                    <!-- Phân loại nhãn PREBUILT_PC hoặc COMPONENT -->
+                                                    <span th:if="${item.product.productType.name() == 'PREBUILT_PC'}"
+                                                          class="badge text-white me-1" style="background-color: var(--analogous-2);">PREBUILT_PC</span>
+                                                    <span th:if="${item.product.productType.name() == 'COMPONENT'}"
+                                                          class="badge text-dark me-1" style="background-color: var(--mono-light);">COMPONENT</span>
+                                                    <small class="text-muted" th:text="'SKU: ' + ${item.product.sku}">SKU</small>
+                                                </div>
+                                                <!-- Tên sản phẩm -->
+                                                <div class="fw-semibold text-dark small" th:text="${item.product.name}">Tên sản phẩm</div>
+                                                <small class="text-secondary">Tồn kho: <strong th:text="${item.product.stockQuantity}">0</strong></small>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- Đơn giá sản phẩm -->
+                                    <td class="text-center fw-semibold small text-nowrap"
+                                        th:text="${#numbers.formatDecimal(item.product.price, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+
+                                    <!-- Số lượng -->
+                                    <td class="text-center">
+                                        <div class="d-flex align-items-center justify-content-center gap-1">
+                                            <!-- Nút Giảm (-) -->
+                                            <form th:if="${item.groupId == null}" th:action="@{/cart/update}" method="post" class="m-0">
+                                                <input type="hidden" name="productId" th:value="${item.product.id}">
+                                                <input type="hidden" name="quantity" th:value="${item.quantity - 1}">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary px-2" title="Giảm">
+                                                    <i class="bi bi-dash"></i>-
+                                                </button>
+                                            </form>
+
+                                            <!-- Hiển thị số lượng hiện tại -->
+                                            <span class="fw-bold px-2" th:text="${item.quantity}"></span>
+
+                                            <!-- Nút Tăng (+) -->
+                                            <form th:if="${item.groupId == null}" th:action="@{/cart/update}" method="post" class="m-0">
+                                                <input type="hidden" name="productId" th:value="${item.product.id}">
+                                                <input type="hidden" name="quantity" th:value="${item.quantity + 1}">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary px-2" title="Tăng"
+                                                        th:disabled="${item.quantity >= item.product.stockQuantity}">
+                                                    <i class="bi bi-plus"></i>+
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+
+                                    <!-- Thành tiền -->
+                                    <td class="text-end fw-bold text-nowrap" style="color: var(--cta-contrast);"
+                                        th:text="${#numbers.formatDecimal(item.subtotal, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+
+                                    <!-- Nút xóa (Lấy id của product để xóa) -->
+                                    <td class="text-center pe-3">
+                                        <form th:if="${item.groupId == null}" th:action="@{/cart/remove}" method="post" class="m-0">
+                                            <input type="hidden" name="productId" th:value="${item.product.id}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Xóa sản phẩm">
+                                                <i class="bi bi-trash3">X</i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr></th:block>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Trạng thái giỏ hàng trống -->
+                        <div id="emptyCartBox" class="text-center py-5" th:if="${#lists.isEmpty(listSP)}">
+                            <i class="bi bi-cart-x display-3 text-muted"></i>
+                            <h5 class="mt-3 fw-bold text-secondary">Giỏ hàng của bạn đang trống</h5>
+                            <p class="text-muted small">Hãy chọn thêm bộ PC ráp sẵn hoặc linh kiện rời để tiếp tục.</p>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Cột Tổng tiền & Chuyển sang Thanh toán -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm sticky-top" style="top: 80px;">
+                    <div class="card-header text-white py-3" style="background-color: var(--mono-dark);">
+                        <h6 class="mb-0 fw-bold"><i class="bi bi-receipt me-2"></i>TÓM TẮT ĐƠN HÀNG</h6>
+                    </div>
+                    <div class="card-body">
+
+                        <hr class="text-muted">
+                        <div class="d-flex justify-content-between mb-2 small">
+                            <span class="text-secondary">Tổng số lượng món:</span>
+                            <span class="fw-semibold" id="summaryTotalQty" th:text="${cartCount != null ? cartCount : 0}">0</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 small">
+                            <span class="text-secondary">Tạm tính:</span>
+                            <span class="fw-semibold text-nowrap" id="summarySubtotal" th:text="${totalAmount != null ? #numbers.formatDecimal(totalAmount, 0, 'POINT', 0, 'COMMA') + ' ₫' : '0 ₫'}">0 ₫</span>
+                        </div>
+
+                        <div class="p-3 rounded mb-3 d-flex justify-content-between align-items-center" style="background-color: #f0f9ff;">
+                            <span class="fw-bold" style="color: var(--mono-dark);">Tổng cộng:</span>
+                            <span class="fs-5 fw-bold text-nowrap" style="color: var(--cta-contrast);" id="summaryFinalTotal" th:text="${totalAmount != null ? #numbers.formatDecimal(totalAmount, 0, 'POINT', 0, 'COMMA') + ' ₫' : '0 ₫'}">0 ₫</span>
+                        </div>
+
+                        <!-- Nút bấm chuyển sang trang checkout -->
+                        <a th:href="@{/checkout}" id="btnProceedCheckout" class="btn btn-cta text-white w-100 py-2 fw-bold shadow-sm" style="background-color: var(--cta-contrast);" th:classappend="${#lists.isEmpty(listSP)} ? 'disabled' : ''">
+                            TIẾN HÀNH ĐẶT HÀNG <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                        <div class="text-center mt-2">
+                            <small class="text-muted"><i class="bi bi-shield-lock me-1"></i>Thanh toán khi nhận hàng (COD)</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

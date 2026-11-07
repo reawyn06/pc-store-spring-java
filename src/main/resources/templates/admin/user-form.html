@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('Thông tin người dùng')}"><link rel="icon" type="image/png" th:href="@{/images/brand/pc-favicon-transparent.png(v=6)}">
+<link rel="stylesheet" th:href="@{/css/ui-polish.css(v=13)}">
+</head>
+<body class="admin-ui">
+
+<nav th:replace="~{fragments/admin :: nav('users')}"></nav>
+
+<main class="py-4 bg-light" style="min-height: 600px;">
+    <div class="container">
+        <div class="row">
+            
+
+            <div class="col-12">
+                <h3 class="fw-bold mb-3" th:text="${isNew} ? 'Thêm người dùng' : 'Sửa người dùng'">Người dùng</h3>
+
+                <div th:replace="~{layout/fragments :: alerts}"></div>
+
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <form th:action="${isNew} ? @{/admin/users/new} : @{/admin/users/{id}/edit(id=${nguoiDungForm.id})}"
+                              th:object="${nguoiDungForm}" method="post" novalidate>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Tên đăng nhập <span class="text-danger">*</span></label>
+                                    <!-- Khi sửa thì không cho đổi tên đăng nhập -->
+                                    <input type="text" class="form-control" th:field="*{username}"
+                                           th:readonly="${!isNew}" th:errorclass="is-invalid">
+                                    <div class="invalid-feedback" th:errors="*{username}"></div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">
+                                        Mật khẩu <span class="text-danger" th:if="${isNew}">*</span>
+                                    </label>
+                                    <input type="password" class="form-control" th:field="*{matKhau}" autocomplete="new-password">
+                                    <div class="form-text" th:unless="${isNew}">Để trống nếu không muốn đổi mật khẩu</div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Họ và tên <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{hoTen}" th:errorclass="is-invalid">
+                                    <div class="invalid-feedback" th:errors="*{hoTen}"></div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Email <span class="text-danger">*</span></label>
+                                    <input type="email" class="form-control" th:field="*{email}" th:errorclass="is-invalid">
+                                    <div class="invalid-feedback" th:errors="*{email}"></div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Số điện thoại</label>
+                                    <input type="text" class="form-control" th:field="*{soDienThoai}" th:errorclass="is-invalid">
+                                    <div class="invalid-feedback" th:errors="*{soDienThoai}"></div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Địa chỉ</label>
+                                    <input type="text" class="form-control" th:field="*{diaChi}" th:errorclass="is-invalid">
+                                    <div class="invalid-feedback" th:errors="*{diaChi}"></div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label d-block">Quyền <span class="text-danger">*</span></label>
+                                <div class="form-check form-check-inline" th:each="r : ${allRoles}">
+                                    <input class="form-check-input" type="checkbox" th:field="*{roleIds}" th:value="${r.id}">
+                                    <label class="form-check-label" th:for="${#ids.prev('roleIds')}" th:text="${r.roleName}">ROLE</label>
+                                </div>
+                            </div>
+
+                            <div class="form-check form-switch mb-4">
+                                <input class="form-check-input" type="checkbox" th:field="*{hoatDong}">
+                                <label class="form-check-label" for="hoatDong">Tài khoản đang hoạt động</label>
+                            </div>
+
+                            <button type="submit" class="btn btn-brand">Lưu</button>
+                            <a class="btn btn-outline-secondary" th:href="@{/admin/users}">Quay lại</a>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/admin :: footer}"></footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

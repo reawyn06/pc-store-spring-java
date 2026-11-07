@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('Ảnh vượt giới hạn')}"><link rel="stylesheet" th:href="@{/css/ui-polish.css(v=13)}">
+</head>
+<body class="admin-ui">
+<nav th:replace="~{fragments/admin :: nav('products')}"></nav>
+<main class="container py-4">
+    <div class="admin-card">
+        <h1 class="fs-4">Chưa lưu sản phẩm</h1>
+        <p>Yêu cầu lưu sản phẩm vượt giới hạn tải lên (dung lượng ảnh, tổng dữ liệu hoặc số trường biểu mẫu). Ảnh tối đa 5 MB, tổng dữ liệu tối đa 8 MB. Nếu ảnh nhỏ vẫn gặp lỗi, hãy kiểm tra cấu hình server.tomcat.max-part-count=200 và khởi động lại ứng dụng.</p>
+        <button type="button" class="btn btn-primary" onclick="history.back()">Quay lại biểu mẫu</button>
+        <a class="btn btn-outline-secondary" th:href="@{/admin/products}">Danh sách sản phẩm</a>
+    </div>
+</main>
+<footer th:replace="~{fragments/admin :: footer}"></footer>
+</body>
+</html>

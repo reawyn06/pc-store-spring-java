@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sản phẩm')}"><link rel="icon" type="image/png" th:href="@{/images/brand/pc-favicon-transparent.png(v=6)}">
+<link rel="stylesheet" th:href="@{/css/ui-polish.css(v=13)}">
+</head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="site-wrap store-page">
+    <nav class="store-crumb" aria-label="Đường dẫn">
+        <a th:href="@{/}">Trang chủ</a><span aria-hidden="true">/</span>
+        <th:block th:if="${breadcrumb != null}" th:each="c : ${breadcrumb}"><a th:href="@{/products(categoryId=${c.id})}" th:text="${c.name}">Danh mục</a><span aria-hidden="true">/</span></th:block>
+        <span aria-current="page" th:text="${filter.q != null and !filter.q.isBlank() ? 'Kết quả tìm kiếm' : 'Sản phẩm'}">Sản phẩm</span>
+    </nav>
+    <section class="catalog-heading">
+        <div><span class="store-eyebrow">YOUR NEXT UPGRADE</span><h1 th:text="${currentCategory != null ? currentCategory.name : 'Khám phá sản phẩm'}">Khám phá sản phẩm</h1><p>Lựa chọn cho góc máy của bạn, từ linh kiện đến bộ PC hoàn chỉnh.</p></div>
+        <a class="catalog-build-link" th:href="@{/build-pc}"><span>Tự chọn linh kiện</span><strong>Build PC Studio ↗</strong></a>
+    </section>
+    <div class="catalog-layout">
+        <aside class="catalog-sidebar">
+            <details class="filter-panel" id="filterPanel" open>
+                <summary class="filter-panel-title"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 7h16M7 12h10m-7 5h4"/></svg>Bộ lọc sản phẩm</span><span class="filter-panel-toggle" aria-hidden="true">⌄</span></summary>
+                <form id="filterForm" th:action="@{/products}" th:data-fragment-url="@{/products/fragment}" method="get">
+                    <input type="hidden" name="q" th:value="${filter.q}"><input type="hidden" name="categoryId" th:value="${filter.categoryId}"><input type="hidden" name="type" th:value="${filter.type}">
+                    <div class="filter-section">
+                        <h2>Danh mục</h2><a class="category-all" th:href="@{/products}" th:classappend="${filter.categoryId == null ? 'is-active' : ''}">Tất cả sản phẩm <span>↗</span></a>
+                        <details class="category-branch" th:each="root : ${navCategories}" th:open="${currentCategory != null and (currentCategory.id == root.id or (currentCategory.parent != null and currentCategory.parent.id == root.id))}">
+                            <summary><span th:text="${root.name}">Danh mục</span><span class="branch-count" th:text="${root.children.size()}">0</span></summary>
+                            <div class="category-leaves"><a th:href="@{/products(categoryId=${root.id})}" th:classappend="${filter.categoryId == root.id ? 'is-active' : ''}">Xem tất cả</a><a th:each="c : ${root.children}" th:href="@{/products(categoryId=${c.id})}" th:text="${c.name}" th:classappend="${filter.categoryId == c.id ? 'is-active' : ''}">Danh mục con</a></div>
+                        </details>
+                    </div>
+                    <div class="filter-section">
+                        <h2>Khoảng giá <small>VNĐ</small></h2>
+                        <div class="price-presets"><button type="button" data-min="" data-max="5000000">Dưới 5 triệu</button><button type="button" data-min="5000000" data-max="10000000">5 – 10 triệu</button><button type="button" data-min="10000000" data-max="20000000">10 – 20 triệu</button><button type="button" data-min="20000000" data-max="">Trên 20 triệu</button></div>
+                        <div class="price-inputs"><label>Từ<input type="number" min="0" step="1" name="minPrice" placeholder="0" th:value="${filter.minPrice != null ? filter.minPrice.toPlainString() : ''}"></label><span aria-hidden="true">–</span><label>Đến<input type="number" min="0" step="1" name="maxPrice" placeholder="Không giới hạn" th:value="${filter.maxPrice != null ? filter.maxPrice.toPlainString() : ''}"></label></div>
+                    </div>
+                    <div class="filter-section stock-filter"><label><input type="checkbox" name="inStock" value="true" th:checked="${filter.inStock == true}"><span>Chỉ hiện sản phẩm còn hàng</span></label></div>
+                    <div class="quick-facets"><th:block th:each="g : ${quickFacets}"><details th:replace="~{fragments/store-facet :: facet(${g})}"></details></th:block></div>
+                    <details class="advanced-filters" th:open="${advancedFiltersSelected}" th:if="${!advancedFacets.isEmpty()}"><summary>Bộ lọc nâng cao <span th:text="${advancedFacets.size()}">0</span></summary><th:block th:each="g : ${advancedFacets}"><details th:replace="~{fragments/store-facet :: facet(${g})}"></details></th:block></details>
+                    <div class="filter-actions"><button class="store-button" type="submit">Áp dụng bộ lọc</button><a th:href="${filter.categoryId != null} ? @{/products(categoryId=${filter.categoryId})} : @{/products}">Đặt lại</a></div>
+                </form>
+            </details>
+        </aside>
+        <section class="catalog-results" aria-label="Danh sách sản phẩm">
+            <div class="catalog-toolbar"><span class="catalog-toolbar-label">Danh sách sản phẩm</span><label>Sắp xếp theo<select name="sort" form="filterForm"><option value="" th:selected="${filter.sort == null or filter.sort.isEmpty()}">Mới nhất</option><option value="price_asc" th:selected="${filter.sort == 'price_asc'}">Giá thấp đến cao</option><option value="price_desc" th:selected="${filter.sort == 'price_desc'}">Giá cao đến thấp</option><option value="name" th:selected="${filter.sort == 'name'}">Tên A – Z</option></select></label></div>
+            <p id="filterStatus" class="filter-status" role="status" aria-live="polite"></p>
+            <div id="productResults"><div th:replace="~{fragments/product-results :: results}"></div></div>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block><script defer th:src="@{/js/filter.js}"></script>
+</body></html>

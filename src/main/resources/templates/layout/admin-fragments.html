@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Menu bên trái của trang Admin. Dùng: ~{layout/admin-fragments :: sidebar('users')} -->
+<aside th:fragment="sidebar(active)" class="list-group shadow-sm">
+    <a class="list-group-item list-group-item-action" th:classappend="${active == 'dashboard'} ? 'active'"
+       th:href="@{/admin/thongke}"><i class="fa-solid fa-chart-line me-2"></i>Thống kê</a>
+    <a class="list-group-item list-group-item-action" th:classappend="${active == 'products'} ? 'active'"
+       th:href="@{/admin/products}"><i class="fa-solid fa-box me-2"></i>Sản phẩm</a>
+    <a class="list-group-item list-group-item-action" th:classappend="${active == 'orders'} ? 'active'"
+       th:href="@{/admin/donhang}"><i class="fa-solid fa-receipt me-2"></i>Đơn hàng</a>
+    <a class="list-group-item list-group-item-action" th:classappend="${active == 'imports'} ? 'active'"
+       th:href="@{/admin/nhaphang}"><i class="fa-solid fa-truck-ramp-box me-2"></i>Nhập hàng</a>
+    <a class="list-group-item list-group-item-action" th:classappend="${active == 'users'} ? 'active'"
+       th:href="@{/admin/users}"><i class="fa-solid fa-users me-2"></i>Người dùng</a>
+    <a class="list-group-item list-group-item-action" th:classappend="${active == 'roles'} ? 'active'"
+       th:href="@{/admin/roles}"><i class="fa-solid fa-user-shield me-2"></i>Quyền</a>
+</aside>
+
+</body>
+</html>

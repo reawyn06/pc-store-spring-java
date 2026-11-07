@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<article th:fragment="card(p)" class="store-card">
+    <a class="store-card-image" th:href="@{/products/{id}(id=${p.id})}" th:attr="aria-label=${p.name}">
+        <span class="store-image-fallback" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor"><rect x="14" y="7" width="36" height="50" rx="5"/><circle cx="32" cy="26" r="10"/><path d="M24 46h16"/></svg></span>
+        <img th:if="${p.thumbnail != null and !p.thumbnail.isBlank()}" th:src="@{${p.thumbnail}}" th:alt="${p.name}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-store-image>
+        <span class="store-card-category" th:if="${p.category != null}" th:text="${p.category.name}">Linh kiện</span>
+    </a>
+    <div class="store-card-body"><span class="store-sku" th:text="${p.sku}">SKU</span><a class="store-card-name" th:href="@{/products/{id}(id=${p.id})}" th:text="${p.name}">Tên sản phẩm</a><strong class="store-card-price text-nowrap" th:text="${#numbers.formatDecimal(p.price, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong><div class="store-card-bottom"><span class="store-stock" th:classappend="${p.stockQuantity > 0 ? '' : 'is-out'}" th:text="${p.stockQuantity > 0 ? 'Còn hàng' : 'Hết hàng'}">Còn hàng</span><a th:href="@{/products/{id}(id=${p.id})}">Xem chi tiết <span aria-hidden="true">↗</span></a></div></div>
+</article>
+</body></html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/auth :: head('Đăng ký tài khoản')}"><link rel="icon" type="image/png" th:href="@{/images/brand/pc-favicon-transparent.png(v=6)}">
+<link rel="stylesheet" th:href="@{/css/ui-polish.css(v=13)}">
+</head>
+<body>
+<header th:replace="~{layout/fragments :: header}"></header>
+<main class="auth-page site-wrap">
+    <nav class="auth-crumb" aria-label="Đường dẫn"><a th:href="@{/}">Trang chủ</a><span aria-hidden="true">/</span><span aria-current="page">Đăng ký tài khoản</span></nav>
+    <div class="auth-shell register-shell">
+        <section th:replace="~{fragments/auth :: visual(true)}"></section>
+        <section class="auth-form-panel" aria-labelledby="authTitle">
+            <div class="auth-form-header"><span class="auth-eyebrow"><i aria-hidden="true"></i> START YOUR JOURNEY</span><h1 id="authTitle">Bắt đầu cùng PC Store<span>.</span></h1><p>Tạo tài khoản để kết nối trải nghiệm mua sắm của bạn.</p></div>
+            <div class="auth-messages" aria-live="polite"><div class="auth-alert is-error" th:if="${error}" th:text="${error}" role="alert"></div><div class="auth-alert is-success" th:if="${success}" th:text="${success}" role="status"></div></div>
+            <form class="auth-form" th:action="@{/register}" th:object="${dangKyDto}" method="post" novalidate>
+                <div class="auth-form-grid">
+                    <div class="auth-field"><label for="username">Tên đăng nhập <span class="field-required">*</span></label><div class="auth-input"><svg th:replace="~{fragments/auth :: userIcon}"></svg><input type="text" th:field="*{username}" th:errorclass="is-invalid" placeholder="Ví dụ: quochuy06" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="usernameHint usernameError" th:attr="aria-invalid=${#fields.hasErrors('username')}"></div><small class="auth-hint" id="usernameHint">4–50 ký tự, gồm chữ, số hoặc dấu gạch dưới.</small><p class="auth-field-error" id="usernameError" th:errors="*{username}"></p></div>
+                    <div class="auth-field"><label for="hoTen">Họ và tên <span class="field-required">*</span></label><div class="auth-input"><svg th:replace="~{fragments/auth :: userIcon}"></svg><input type="text" th:field="*{hoTen}" th:errorclass="is-invalid" placeholder="Họ và tên của bạn" autocomplete="name" aria-describedby="hoTenError" th:attr="aria-invalid=${#fields.hasErrors('hoTen')}"></div><p class="auth-field-error" id="hoTenError" th:errors="*{hoTen}"></p></div>
+                    <div class="auth-field"><label for="email">Email <span class="field-required">*</span></label><div class="auth-input"><svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg><input type="email" th:field="*{email}" th:errorclass="is-invalid" placeholder="ban@example.com" autocomplete="email" aria-describedby="emailError" th:attr="aria-invalid=${#fields.hasErrors('email')}"></div><p class="auth-field-error" id="emailError" th:errors="*{email}"></p></div>
+                    <div class="auth-field"><label for="soDienThoai">Số điện thoại <small>Không bắt buộc</small></label><div class="auth-input"><svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m7 3 3 5-3 3c2 4 3 5 7 7l3-3 4 3c-1 3-3 4-5 3C9 19 5 15 3 8c-1-2 0-4 4-5Z"/></svg><input type="tel" th:field="*{soDienThoai}" th:errorclass="is-invalid" placeholder="Ví dụ: 0901234567" autocomplete="tel" aria-describedby="soDienThoaiError" th:attr="aria-invalid=${#fields.hasErrors('soDienThoai')}"></div><p class="auth-field-error" id="soDienThoaiError" th:errors="*{soDienThoai}"></p></div>
+                    <div class="auth-field"><label for="matKhau">Mật khẩu <span class="field-required">*</span></label><div class="auth-input"><svg th:replace="~{fragments/auth :: lockIcon}"></svg><input type="password" th:field="*{matKhau}" th:errorclass="is-invalid" placeholder="Tạo mật khẩu" autocomplete="new-password" aria-describedby="passwordHint matKhauError" th:attr="aria-invalid=${#fields.hasErrors('matKhau')}"><button th:replace="~{fragments/auth :: passwordToggle('matKhau')}"></button></div><small class="auth-hint" id="passwordHint">Sử dụng từ 6 đến 50 ký tự.</small><p class="auth-field-error" id="matKhauError" th:errors="*{matKhau}"></p></div>
+                    <div class="auth-field"><label for="xacNhanMatKhau">Nhập lại mật khẩu <span class="field-required">*</span></label><div class="auth-input"><svg th:replace="~{fragments/auth :: lockIcon}"></svg><input type="password" th:field="*{xacNhanMatKhau}" th:errorclass="is-invalid" placeholder="Xác nhận mật khẩu" autocomplete="new-password" aria-describedby="xacNhanMatKhauError" th:attr="aria-invalid=${#fields.hasErrors('xacNhanMatKhau')}"><button th:replace="~{fragments/auth :: passwordToggle('xacNhanMatKhau')}"></button></div><p class="auth-field-error" id="xacNhanMatKhauError" th:errors="*{xacNhanMatKhau}"></p></div>
+                </div>
+                <button class="auth-submit" type="submit"><span>Tạo tài khoản</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+            </form>
+            <p class="auth-switch">Đã có tài khoản? <a th:href="@{/login}">Đăng nhập <span aria-hidden="true">↗</span></a></p>
+            <div class="auth-security-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6l8-4Z"/><path d="m8 12 3 3 5-6"/></svg><span>Bạn có thể cập nhật thông tin trong hồ sơ sau khi đăng ký.</span></div>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+<script defer th:src="@{/js/auth.js}"></script>
+</body></html>

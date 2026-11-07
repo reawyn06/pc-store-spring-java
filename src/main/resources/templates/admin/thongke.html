@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head(${title})}"><link rel="icon" type="image/png" th:href="@{/images/brand/pc-favicon-transparent.png(v=6)}">
+<link rel="stylesheet" th:href="@{/css/ui-polish.css(v=13)}">
+</head>
+<body class="admin-ui">
+
+<nav th:replace="~{fragments/admin :: nav('dashboard')}"></nav>
+
+<main class="py-4 bg-light" style="min-height: 600px;">
+    <div class="container">
+        
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold mb-0">Thống kê kinh doanh năm <span th:text="${data.year}">2026</span></h3>
+            <form method="get" th:action="@{/admin/thongke}">
+                <select name="year" class="form-select" onchange="this.form.submit()">
+                    <option th:each="y : ${years}" th:value="${y}" th:text="${y}"
+                            th:selected="${y == data.year}">2026</option>
+                </select>
+            </form>
+        </div>
+
+        <!-- Thẻ tổng quan -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm p-3 h-100">
+                    <small class="text-muted">Doanh thu</small>
+                    <h4 class="fw-bold mb-0 text-primary text-nowrap"
+                        th:text="${#numbers.formatDecimal(data.totalRevenue, 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</h4>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm p-3 h-100">
+
+                    <small class="text-muted">Lợi nhuận</small>
+                    <h4 class="fw-bold mb-0 text-success text-nowrap"
+                        th:text="${#numbers.formatDecimal(data.totalProfit, 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</h4>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm p-3 h-100">
+                    <small class="text-muted">Đơn đã bán</small>
+                    <h4 class="fw-bold mb-0" th:text="${data.soldOrders}">0</h4>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm p-3 h-100">
+                    <small class="text-muted">Đơn chờ xử lý</small>
+                    <h4 class="fw-bold mb-0 text-warning" th:text="${data.statusCounts['PENDING']}">0</h4>
+                </div>
+            </div>
+        </div>
+
+        <!-- Biểu đồ -->
+        <div class="row g-3 mb-4">
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm p-3 h-100">
+                    <h6 class="fw-bold">Doanh thu theo tháng</h6>
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm p-3 h-100">
+                    <h6 class="fw-bold">Top 5 bán chạy (số lượng)</h6>
+                    <p class="small text-muted mb-3">Sản phẩm dẫn đầu theo số lượng đã bán.</p>
+                    <div class="top-chart-frame"><canvas id="topChart" role="img" aria-label="Tỷ trọng số lượng bán của 5 sản phẩm dẫn đầu"></canvas></div>
+                    <ol id="topChartLegend" class="top-chart-legend" aria-label="Chi tiết 5 sản phẩm bán chạy"></ol>
+                    <p id="topChartEmpty" class="small text-muted text-center py-4" hidden>Chưa có dữ liệu bán hàng trong năm này.</p>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Biểu đồ số đơn theo trạng thái -->
+        <div class="row g-3 mb-4">
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm p-3 h-100">
+                    <h6 class="fw-bold">Số đơn theo trạng thái</h6>
+                    <div style="height: 260px;">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bảng top sản phẩm -->
+        <div class="card border-0 shadow-sm p-3">
+            <h6 class="fw-bold">Chi tiết sản phẩm bán chạy</h6>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Sản phẩm</th>
+                        <th>Loại</th>
+                        <th class="text-end">Số lượng</th>
+                        <th class="text-end">Doanh thu</th>
+                        <th class="text-end">Lợi nhuận</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(data.topProducts)}">
+
+                        <td colspan="6" class="text-center text-muted">Chưa có dữ liệu bán hàng trong năm này.</td>
+                    </tr>
+                    <tr th:each="p, stat : ${data.topProducts}">
+                        <td th:text="${stat.count}">1</td>
+                        <td th:text="${p.name}">Tên</td>
+                        <td>
+                            <span class="badge bg-secondary"
+                                  th:text="${p.type.name() == 'PREBUILT_PC' ? 'PC ráp sẵn' : 'Linh kiện'}">Linh kiện</span>
+                        </td>
+                        <td class="text-end" th:text="${p.quantity}">0</td>
+                        <td class="text-end text-nowrap" th:text="${#numbers.formatDecimal(p.revenue, 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                        <td class="text-end text-nowrap" th:text="${#numbers.formatDecimal(p.profit, 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/admin :: footer}"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+    const monthLabels = /*[[${data.monthLabels}]]*/ [];
+    const monthRevenue = /*[[${data.monthRevenue}]]*/ [];
+    const topLabels = /*[[${data.topLabels}]]*/ [];
+    const topQuantities = /*[[${data.topQuantities}]]*/ [];
+
+    new Chart(document.getElementById('revenueChart'), {
+
+        type: 'bar',
+        data: {
+            labels: monthLabels,
+            datasets: [{ label: 'Doanh thu (VNĐ)', data: monthRevenue, backgroundColor: '#02a4ef' }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+    });
+
+    const topColors = ['#087cf0', '#f07b35', '#13a89e', '#8664ce', '#db527d'];
+    const legend = document.getElementById('topChartLegend');
+    topLabels.forEach((name, index) => {
+        const row = document.createElement('li');
+        const dot = document.createElement('span');
+        dot.className = 'top-chart-dot';
+        dot.style.backgroundColor = topColors[index % topColors.length];
+        dot.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('span');
+        label.className = 'top-chart-name';
+        label.textContent = name;
+        const amount = document.createElement('strong');
+        amount.textContent = new Intl.NumberFormat('vi-VN').format(topQuantities[index] || 0) + ' SP';
+        row.append(dot, label, amount);
+        legend.append(row);
+    });
+    const hasTopSales = topQuantities.some(quantity => Number(quantity) > 0);
+    document.getElementById('topChartEmpty').hidden = hasTopSales;
+    document.querySelector('.top-chart-frame').hidden = !hasTopSales;
+    if (hasTopSales) new Chart(document.getElementById('topChart'), {
+        type: 'doughnut',
+        data: {
+            labels: topLabels,
+            datasets: [{ label: 'Số lượng bán', data: topQuantities,
+                backgroundColor: topColors, borderColor: '#fff', borderWidth: 3, hoverOffset: 5 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, cutout: '70%',
+            plugins: { legend: { display: false }, tooltip: { callbacks: {
+                title: items => {
+                    const title = items[0] ? items[0].label : '';
+                    return title.match(/.{1,45}(?:\s|$)|.{1,45}/g) || [title];
+                }
+            } } }
+        }
+    });
+
+    // Số đơn theo trạng thái
+    const statusCounts = /*[[${data.statusCounts}]]*/ {};
+    const statusNames = {
+        PENDING: 'Chờ xử lý', CONFIRMED: 'Đã xác nhận', SHIPPING: 'Đang giao',
+        COMPLETED: 'Đã hoàn thành', CANCELLED: 'Đã hủy'
+    };
+    const statusColors = ['#ffc107', '#0dcaf0', '#6f42c1', '#198754', '#dc3545'];
+
+    new Chart(document.getElementById('statusChart'), {
+        type: 'bar',
+        data: {
+            labels: Object.keys(statusCounts).map(k => statusNames[k]),
+            datasets: [{
+                label: 'Số đơn',
+                data: Object.values(statusCounts),
+
+                backgroundColor: statusColors,
+                borderRadius: 6,
+                maxBarThickness: 60
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } } }
+        }
+    });
+
+</script>
+</body>
+</html>

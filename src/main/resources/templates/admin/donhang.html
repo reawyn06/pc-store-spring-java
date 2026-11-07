@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head(${title})}"><link rel="icon" type="image/png" th:href="@{/images/brand/pc-favicon-transparent.png(v=6)}">
+<link rel="stylesheet" th:href="@{/css/ui-polish.css(v=13)}">
+</head>
+<body class="admin-ui">
+
+<nav th:replace="~{fragments/admin :: nav('orders')}"></nav>
+
+<main class="py-4 bg-light" style="min-height: 600px;">
+    <div class="container">
+        
+
+        <h3 class="fw-bold mb-3">Quản lý đơn hàng</h3>
+
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <form method="get" th:action="@{/admin/donhang}" class="row g-2 mb-3">
+            <div class="col-md-4">
+                <select name="status" class="form-select">
+                    <option value="">-- Tất cả trạng thái --</option>
+                    <option th:each="s : ${statuses}" th:value="${s}"
+                            th:text="${T(com.example.website_maytinh.service.DonHangService).statusLabel(s)}"
+                            th:selected="${s == selectedStatus}"></option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Lọc</button>
+            </div>
+        </form>
+
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Ngày đặt</th>
+                        <th>Người nhận</th>
+                        <th>SĐT</th>
+                        <th class="text-end">Tổng tiền</th>
+                        <th>Thanh toán</th>
+                        <th>Trạng thái</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(orders)}">
+                        <td colspan="8" class="text-center text-muted">Không có đơn hàng nào.</td>
+                    </tr>
+                    <tr th:each="o : ${orders}">
+                        <td th:text="'#' + ${o.id}">#1</td>
+                        <td th:text="${#temporals.format(o.orderDate, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+                        <td th:text="${o.receiverName}">Nguyễn Văn A</td>
+                        <td th:text="${o.receiverPhone}">0900000000</td>
+                        <td class="text-end text-nowrap" th:text="${#numbers.formatDecimal(o.totalAmount, 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                        <td th:text="${o.paymentMethod}">COD</td>
+                        <td>
+                            <span class="badge bg-info text-dark"
+                                  th:text="${T(com.example.website_maytinh.service.DonHangService).statusLabel(o.status)}">Chờ xử lý</span>
+                        </td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-primary" th:href="@{/admin/donhang/{id}(id=${o.id})}">Xem</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/admin :: footer}"></footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

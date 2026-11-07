@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"><head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title}">Cửa Hàng Máy Tính</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+<link rel="icon" type="image/png" th:href="@{/images/brand/pc-favicon-transparent.png(v=6)}">
+<link rel="stylesheet" th:href="@{/css/ui-polish.css(v=13)}">
+</head><body>
+<header th:fragment="header" class="site-header">
+    <div class="announcement"><div class="site-wrap"><span>PC STORE <b>·</b> Không gian cho đam mê công nghệ</span><span>Linh kiện · PC ráp sẵn · Build PC</span></div></div>
+    <div class="site-wrap nav-main">
+        <a class="wordmark" th:href="@{/}" aria-label="PC Store trang chủ"><img class="store-logo" th:src="@{/images/brand/pc-logo.svg}" alt="PC Store" width="160" height="70"></a>
+        <form class="nav-search" th:action="@{/products}" method="get" role="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>
+            <input name="q" type="search" th:value="${param.q != null ? param.q[0] : ''}" placeholder="Tìm sản phẩm, thương hiệu, mã SKU…" aria-label="Tìm sản phẩm">
+            <button type="submit">Tìm kiếm</button>
+        </form>
+        <div class="header-actions">
+            <a class="nav-build" th:href="@{/build-pc}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><circle cx="12" cy="9" r="3"/><path d="M9 17h6"/></svg><span class="build-full">Xây dựng cấu hình</span><span class="build-short">Build PC</span></a>
+            <a class="header-account" sec:authorize="isAnonymous()" th:href="@{/login}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg><span>Đăng nhập</span></a>
+            <details class="header-account-menu" sec:authorize="isAuthenticated()" data-nav-menu>
+                <summary class="header-account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg><span>Tài khoản</span></summary>
+                <div class="account-dropdown"><a th:href="@{/profile}">Hồ sơ cá nhân</a><a th:href="@{/orders/history}">Đơn hàng của tôi</a><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/thongke}">Trang quản trị</a><form th:action="@{/logout}" method="post"><button type="submit">Đăng xuất</button></form></div>
+            </details>
+        </div>
+    </div>
+    <nav class="site-wrap nav-links" aria-label="Điều hướng chính">
+        <a class="nav-home" th:href="@{/}">Trang chủ</a>
+        <details class="nav-category" th:each="root : ${navCategories}" data-nav-menu>
+            <summary><span th:text="${root.id == 2 ? 'Linh kiện' : root.name}">Danh mục</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
+            <div class="nav-dropdown">
+                <div class="dropdown-heading"><span th:text="${root.name}">Danh mục</span><a th:href="@{/products(categoryId=${root.id})}">Xem tất cả ↗</a></div>
+                <div class="dropdown-categories"><a th:each="child : ${root.children}" th:href="@{/products(categoryId=${child.id})}"><span th:text="${child.name}">Danh mục con</span><span aria-hidden="true">↗</span></a></div>
+            </div>
+        </details>
+        <a th:href="@{/products}" class="nav-all-products">Tất cả sản phẩm</a>
+        <a class="nav-cart" th:href="@{/cart}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 3h3l3 13h11l3-9H6"/><circle cx="9" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg>Giỏ hàng</a>
+    </nav>
+    <script defer th:src="@{/js/navigation.js}"></script>
+</header>
+<footer th:fragment="footer" class="site-footer"><div class="site-wrap footer-grid"><div><a class="wordmark" th:href="@{/}"><img class="store-logo footer-logo" th:src="@{/images/brand/pc-logo.svg}" alt="PC Store" width="160" height="70"></a><p>Một không gian. Vô vàn cấu hình.<br>Khám phá và xây dựng chiếc PC dành cho bạn.</p></div><div><h3>Khám phá</h3><a th:href="@{/}">Trang chủ</a><a th:href="@{/build-pc}">Xây dựng cấu hình</a><a th:href="@{/#components}">Linh kiện máy tính</a></div><div><h3>Dự án Công nghệ Java</h3><p>Trường Đại học Công Thương TP.HCM<br>Website bán hàng và quản lý cửa hàng máy tính.</p></div></div><div class="site-wrap footer-bottom">PC STORE HUIT <span>Designed for your next build.</span></div></footer>
+<div th:fragment="alerts">
+    <div class="alert alert-success" th:if="${success}" th:text="${success}"></div>
+    <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+</div>
+</body></html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cửa Hàng Máy Tính</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome cho Icon -->
+    <!-- File CSS tùy chỉnh -->
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+<link rel="icon" type="image/png" th:href="@{/images/brand/pc-favicon-transparent.png(v=6)}">
+<link rel="stylesheet" th:href="@{/css/ui-polish.css(v=13)}">
+</head>
+<body>
+
+<!-- HEADER CHUNG -->
+<header th:replace="~{layout/fragments :: header}"></header>
+
+<!-- NỘI DUNG THAY ĐỔI -->
+<main class="py-4" style="min-height: 600px;">
+    <div class="container">
+        <div th:replace="${content}"></div>
+    </div>
+</main>
+
+<!-- FOOTER CHUNG -->
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+
+<!-- Bootstrap JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

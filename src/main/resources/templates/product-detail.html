@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${product.name})}"><link rel="icon" type="image/png" th:href="@{/images/brand/pc-favicon-transparent.png(v=6)}">
+<link rel="stylesheet" th:href="@{/css/ui-polish.css(v=13)}">
+</head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="site-wrap store-page detail-page">
+    <nav class="store-crumb" aria-label="Đường dẫn"><a th:href="@{/}">Trang chủ</a><span aria-hidden="true">/</span><a th:href="@{/products}">Sản phẩm</a><th:block th:each="c : ${breadcrumb}"><span aria-hidden="true">/</span><a th:href="@{/products(categoryId=${c.id})}" th:text="${c.name}">Danh mục</a></th:block></nav>
+    <section class="detail-layout">
+        <div class="detail-gallery">
+            <div class="detail-photo"><span class="photo-label">PC STORE · PRODUCT</span><span class="store-image-fallback" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor"><rect x="14" y="7" width="36" height="50" rx="5"/><circle cx="32" cy="26" r="10"/><path d="M24 46h16"/></svg><span>Ảnh đang cập nhật</span></span><img th:if="${product.thumbnail != null and !product.thumbnail.isBlank()}" th:src="@{${product.thumbnail}}" th:alt="${product.name}" decoding="async" referrerpolicy="no-referrer" data-store-image></div>
+            <p class="detail-photo-caption"><span th:text="${product.category != null ? product.category.name : product.productType.label}">Linh kiện</span><span>Ảnh sản phẩm</span></p>
+        </div>
+        <div class="detail-info">
+            <div class="detail-product-meta"><span class="detail-type" th:text="${product.productType.label}">Linh kiện</span><span class="store-stock" th:classappend="${product.stockQuantity > 0 ? '' : 'is-out'}" th:text="${product.stockQuantity > 0 ? 'Còn hàng' : 'Hết hàng'}">Còn hàng</span></div>
+            <h1 th:text="${product.name}">Tên sản phẩm</h1><p class="detail-sku">Mã sản phẩm <span th:text="${product.sku}">SKU</span></p>
+            <div class="detail-price-box"><span>Giá bán</span><strong th:text="${#numbers.formatDecimal(product.price, 0, 'POINT', 0, 'COMMA')} + ' ₫'" class="text-nowrap">0 ₫</strong><small th:text="${product.stockQuantity > 0 ? 'Hiện có ' + product.stockQuantity + ' sản phẩm tại cửa hàng' : 'Vui lòng quay lại khi sản phẩm có hàng'}">Tồn kho</small></div>
+            <div class="detail-quick-specs" th:if="${!summarySpecs.isEmpty()}"><div th:each="pa : ${summarySpecs}"><span th:text="${pa.attribute.name}">Thông số</span><strong th:text="${pa.attrValue}">Giá trị</strong></div></div>
+            <form class="detail-buy" th:action="@{/cart/add}" method="post" th:if="${product.stockQuantity > 0}">
+                <input type="hidden" name="productId" th:value="${product.id}">
+                <label class="quantity-label" for="productQuantity">Số lượng</label>
+                <div class="detail-buy-controls"><div class="quantity-stepper"><button type="button" data-quantity-step="-1" aria-label="Giảm số lượng">−</button><input id="productQuantity" type="number" name="quantity" value="1" min="1" th:max="${T(java.lang.Math).min(99, product.stockQuantity)}" aria-label="Số lượng sản phẩm"><button type="button" data-quantity-step="1" aria-label="Tăng số lượng">+</button></div><button type="submit" class="store-button store-button-cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 3h3l3 13h11l3-9H6"/><circle cx="9" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg>Thêm vào giỏ hàng</button></div>
+            </form>
+            <div class="detail-unavailable" th:if="${product.stockQuantity <= 0}">Sản phẩm tạm hết hàng</div>
+            <div class="detail-links"><a href="#specifications">Xem thông số kỹ thuật ↓</a><a th:if="${product.productType.name() == 'COMPONENT' and product.category != null}" th:href="@{/build-pc(category=${product.category.id},q=${product.sku})}">Chọn trong Build PC ↗</a></div>
+            <div class="detail-checkout-note"><span aria-hidden="true">✓</span><p>Kiểm tra giá và tồn kho khi đặt hàng.<br>Thanh toán khi nhận hàng (COD).</p></div>
+        </div>
+    </section>
+    <section id="specifications" class="specification-panel">
+        <div class="store-section-heading"><div><span class="store-eyebrow">PRODUCT DETAILS</span><h2>Thông số kỹ thuật</h2></div><span class="spec-count" th:text="${displaySpecs.size()} + ' thông số'">Thông số</span></div>
+        <div class="spec-table-wrap" th:if="${!displaySpecs.isEmpty()}"><table class="store-spec-table"><caption class="sr-only" th:text="'Thông số kỹ thuật của ' + ${product.name}">Thông số sản phẩm</caption><tbody><tr th:each="pa : ${displaySpecs}"><th scope="row" th:text="${pa.attribute.name}">Thuộc tính</th><td th:text="${pa.attrValue}">Giá trị</td></tr></tbody></table></div>
+        <p class="store-spec-empty" th:if="${displaySpecs.isEmpty()}">Thông số sản phẩm đang được cập nhật.</p>
+    </section>
+    <section class="related-section" th:if="${!related.isEmpty()}"><div class="store-section-heading"><div><span class="store-eyebrow">EXPLORE MORE</span><h2>Có thể bạn quan tâm</h2></div><a th:if="${product.category != null}" th:href="@{/products(categoryId=${product.category.id})}">Xem cùng danh mục ↗</a></div><div class="store-grid related-grid"><th:block th:each="p : ${related}"><article th:replace="~{fragments/product-card :: card(${p})}"></article></th:block></div></section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body></html>

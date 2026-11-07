@@ -1,0 +1,12 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const node=(id)=>({id,dataset:{},hidden:false,textContent:'',innerHTML:'',classList:{toggle(){}},attrs:{},setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k];},events:{},addEventListener(k,f){this.events[k]=f;},contains(){return false;},scrollBy(){},clientWidth:900});
+const ids=new Map(),get=id=>{if(!ids.has(id))ids.set(id,node(id));return ids.get(id);};
+get('home').dataset={api:'/api/build-pc',build:'/build-pc'};const slides=[0,1,2].map(i=>{const n=node('slide'+i);n.attrs['aria-label']='Slide '+i;return n;});const dots=[0,1,2].map(i=>{const n=node('dot'+i);n.dataset.dot=i;return n;});get('showcase').querySelectorAll=q=>q==='[data-slide]'?slides:dots;
+let timer=null;const media={matches:false,addEventListener(){}};const document={getElementById:get,hidden:false,events:{},addEventListener(k,f){this.events[k]=f;}};
+const ctx={console,window:{matchMedia:()=>media},document,clearInterval:()=>timer=null,setInterval:f=>{timer=f;return 1;},fetch:async()=>({ok:true,json:async()=>[]}),pcIcon:()=>'<svg></svg>',Intl,encodeURIComponent};vm.createContext(ctx);vm.runInContext(fs.readFileSync('src/main/resources/static/js/home.js','utf8'),ctx);
+get('carousel-next').onclick();assert.equal(slides[1].hidden,false);assert.equal(slides[0].hidden,true);assert.equal(dots[1].attrs['aria-pressed'],'true');assert.equal(get('slide-counter').textContent,'02 / 03');
+get('carousel-prev').onclick();assert.equal(slides[0].hidden,false);get('carousel-prev').onclick();assert.equal(slides[2].hidden,false);
+get('carousel-pause').onclick();assert.equal(timer,null);assert.equal(get('carousel-pause').textContent,'Phát');get('carousel-pause').onclick();assert(timer);
+get('showcase').events.focusin();assert.equal(timer,null);get('showcase').events.focusout({relatedTarget:null});assert(timer);
+document.hidden=true;document.events.visibilitychange();assert.equal(timer,null);
+console.log('PASS carousel: next/previous/wrap, ARIA state, pause/resume, focus pause, hidden-tab pause');

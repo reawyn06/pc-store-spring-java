@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/fragments :: head('Thanh toán')}"></head>
+<body class="bg-light d-flex flex-column min-vh-100">
+
+<header th:replace="~{layout/fragments :: header}"></header>
+<main class="container my-4 purchase-page">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item"><a th:href="@{/cart}" class="text-decoration-none" style="color: var(--brand-main);">Giỏ hàng</a></li>
+                <li class="breadcrumb-item active">Thanh toán đơn hàng</li>
+            </ol>
+        </nav>
+    </div>
+
+    <div class="purchase-heading"><span class="purchase-eyebrow">HOÀN TẤT ĐƠN HÀNG</span><h1>Chỉ còn một bước nữa.</h1><p>Kiểm tra cấu hình và thông tin nhận hàng trước khi xác nhận.</p></div>
+    <ol class="purchase-steps" aria-label="Tiến trình mua hàng"><li><a th:href="@{/cart}">1. Giỏ hàng</a></li><li aria-current="step">2. Thông tin giao hàng</li><li>3. Hoàn tất</li></ol>
+    <!-- Form gửi request POST về /checkout/place-order -->
+    <form th:action="@{/checkout/place-order}" method="post">
+        <div class="row g-4">
+            <!-- Cột trái: Form thông tin nhận hàng (khớp bảng orders) -->
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3 border-bottom">
+                        <h5 class="mb-0 fw-bold" style="color: var(--mono-dark);">
+                            <i class="bi bi-geo-alt-fill me-2" style="color: var(--brand-main);"></i>THÔNG TIN NHẬN HÀNG
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Họ tên người nhận <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="receiverName" th:value="${customer.fullName}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Số điện thoại <span class="text-danger">*</span></label>
+                                <input type="tel" class="form-control" name="receiverPhone" th:value="${customer.phone}" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small">Email</label>
+                                <input type="email" class="form-control" name="receiverEmail" th:value="${customer.email}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Tỉnh / Thành phố <span class="text-danger">*</span></label>
+                                <input class="form-control" name="province" placeholder="Tỉnh / thành phố" maxlength="100" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Quận / Huyện <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="district" placeholder="Ví dụ: Quận Hai Bà Trưng" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small">Địa chỉ chi tiết<span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="addressDetail" th:value="${customer.address}" placeholder="Số nhà, tên đường..." required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold small">Ghi chú đơn hàng </label>
+                                <textarea class="form-control" name="orderNote" rows="2" placeholder="Yêu cầu lắp ráp PC, cài đặt phần mềm..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phương thức thanh toán -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3 border-bottom">
+                        <h5 class="mb-0 fw-bold" style="color: var(--mono-dark);">
+                            <i class="bi bi-wallet2 me-2" style="color: var(--brand-main);"></i>PHƯƠNG THỨC THANH TOÁN
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="form-check p-3 border rounded mb-3">
+                            <input class="form-check-input ms-0 me-3" type="radio" name="paymentMethod" id="payCOD" value="COD" checked>
+                            <label class="form-check-label d-block" for="payCOD">
+                                <span class="fw-bold text-dark">Thanh toán khi nhận hàng (COD)</span>
+                                <small class="d-block text-muted mt-1">Kiểm tra ngoại quan sản phẩm nguyên tem trước khi thanh toán.</small>
+                            </label>
+                        </div>
+                        
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cột phải: Tóm tắt đơn hàng đặt mua -->
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-sm sticky-top" style="top: 20px;">
+                    <div class="card-header text-white py-3" style="background-color: var(--mono-dark);">
+                        <h6 class="mb-0 fw-bold"><i class="bi bi-box-seam me-2"></i>SẢN PHẨM TRONG ĐƠN</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3" style="max-height: 280px; overflow-y: auto;">
+                            <div th:each="item : ${cartItems}" class="d-flex align-items-center justify-content-between py-2 border-bottom">
+                                <div class="d-flex align-items-center gap-2">
+                                    <img th:src="${item.product.thumbnail}" class="rounded border" style="width: 45px; height: 45px; object-fit: cover;">
+                                    <div>
+                                        <div class="small fw-semibold" th:text="${(item.groupName == null ? '' : item.groupName + ' · ') + item.product.name}">Tên SP</div>
+                                        <small class="text-muted" th:text="'SL: x' + ${item.quantity}"></small>
+                                    </div>
+                                </div>
+                                <div class="fw-bold small text-nowrap" style="color: var(--cta-contrast);"
+                                     th:text="${#numbers.formatDecimal(item.subtotal, 0, 'POINT', 0, 'COMMA')} + ' ₫'"></div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded mb-3 d-flex justify-content-between align-items-center" style="background-color: #fff4ef;">
+                            <span class="fw-bold" style="color: var(--mono-dark);">Tổng thanh toán:</span>
+                            <span class="fs-4 fw-bold text-nowrap" style="color: var(--cta-contrast);"
+                                  th:text="${#numbers.formatDecimal(totalAmount, 0, 'POINT', 0, 'COMMA')} + ' ₫'"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-cta text-white w-100 py-3 fw-bold shadow-sm" style="background-color: var(--cta-contrast);">
+                            <i class="bi bi-check2-circle me-1"></i>XÁC NHẬN ĐẶT HÀNG
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</main>
+<footer th:replace="~{layout/fragments :: footer}"></footer>
+</body>
+</html>

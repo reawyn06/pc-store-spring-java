@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<div th:fragment="results">
+    <div class="results-meta"><p><strong th:text="${page.totalElements}">0</strong> sản phẩm <span th:if="${page.totalElements > 0}" th:text="'· Trang ' + ${page.number + 1} + ' / ' + ${page.totalPages}">Trang</span></p></div>
+    <div class="active-filters" th:if="${filter.filtering or (filter.q != null and !filter.q.isBlank())}">
+        <button type="button" th:if="${filter.q != null and !filter.q.isBlank()}" data-clear-filter="q"><span th:text="'Tìm: ' + ${filter.q}">Tìm kiếm</span> ×</button>
+        <button type="button" th:if="${filter.minPrice != null or filter.maxPrice != null}" data-clear-filter="price">Khoảng giá ×</button>
+        <button type="button" th:if="${filter.inStock == true}" data-clear-filter="inStock">Còn hàng ×</button>
+        <button type="button" th:each="value : ${filter.attr}" data-clear-filter="attr" th:attr="data-filter-value=${value}"><span th:text="${#strings.substringAfter(value, ':')}">Thông số</span> ×</button>
+    </div>
+    <div th:if="${page.empty}" class="store-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><h2>Chưa tìm thấy sản phẩm phù hợp</h2><p>Thử từ khóa khác hoặc điều chỉnh khoảng giá và bộ lọc.</p><a class="store-button" th:href="${filter.categoryId != null} ? @{/products(categoryId=${filter.categoryId})} : @{/products}">Đặt lại bộ lọc</a></div>
+    <div th:unless="${page.empty}" class="store-grid"><th:block th:each="p : ${page.content}"><article th:replace="~{fragments/product-card :: card(${p})}"></article></th:block></div>
+    <nav th:if="${page.totalPages > 1}" class="store-pagination" aria-label="Phân trang sản phẩm">
+        <a class="page-link" th:if="${page.hasPrevious()}" th:href="@{${'/products?' + filter.queryString(page.number - 1)}}" aria-label="Trang trước">←</a>
+        <th:block th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"><span class="page-ellipsis" th:if="${(i == 1 and page.number > 2) or (i == page.totalPages - 2 and page.number < page.totalPages - 3)}">…</span><a class="page-link" th:if="${i == 0 or i == page.totalPages - 1 or (i >= page.number - 1 and i <= page.number + 1)}" th:classappend="${i == page.number ? 'is-current' : ''}" th:attr="aria-current=${i == page.number ? 'page' : null}" th:href="@{${'/products?' + filter.queryString(i)}}" th:text="${i + 1}">1</a></th:block>
+        <a class="page-link" th:if="${page.hasNext()}" th:href="@{${'/products?' + filter.queryString(page.number + 1)}}" aria-label="Trang tiếp theo">→</a>
+    </nav>
+</div>
+</body></html>
