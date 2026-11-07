@@ -142,7 +142,7 @@ java -cp target/tcp-client com.example.website_maytinh.network.StockTcpClient TH
 
 Thay mã ví dụ bằng SKU hiện có. Nếu đổi cổng trong website, truyền cùng cổng cho client. Có thể chạy nhiều terminal cùng lúc, hoặc chạy `StockTcpClient.main()` từ IntelliJ với Program arguments: `SKU 9091`.
 
-Phản hồi `OK` chứa SKU/tên/tồn kho/giá; `NOT_FOUND` nghĩa là SKU không có. Server có 4 worker, queue giới hạn, timeout và đóng tài nguyên. Xem thêm [thiết kế đồng thời/mạng](docs/HUONG_DAN_DONG_THOI_VA_LAP_TRINH_MANG.md).
+Phản hồi `OK` chứa SKU/tên/tồn kho/giá; `NOT_FOUND` nghĩa là SKU không có. Server có 4 worker, queue giới hạn, timeout và đóng tài nguyên.
 
 ## 7. Kiểm tra và đóng gói
 

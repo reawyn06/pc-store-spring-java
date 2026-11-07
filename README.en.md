@@ -142,7 +142,7 @@ java -cp target/tcp-client com.example.website_maytinh.network.StockTcpClient TH
 
 Replace the sample SKU with one present in your database. If the server port changes, pass the same port to the client. Use separate terminals for multiple clients, or run `StockTcpClient.main()` in IntelliJ with Program arguments `SKU 9091`.
 
-An `OK` reply contains SKU/name/stock/price; `NOT_FOUND` means the SKU was not found. The server has four workers, a bounded queue, timeouts and resource cleanup. See the [concurrency/network design guide](docs/HUONG_DAN_DONG_THOI_VA_LAP_TRINH_MANG.md), currently in Vietnamese.
+An `OK` reply contains SKU/name/stock/price; `NOT_FOUND` means the SKU was not found. The server has four workers, a bounded queue, timeouts and resource.
 
 ## 7. Checks and packaging
 
