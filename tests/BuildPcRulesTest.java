@@ -24,6 +24,6 @@ public class BuildPcRulesTest {
   check(BuildPcRules.evaluate(List.of(cpu,line(9,2,1,Map.of("TDP","unknown")))).recommendedWatts()==null,"Invalid VGA TDP warns instead of crashing");
   check(BuildPcRules.newErrors(List.of(cpu),line(9,2,1,Map.of()).product()).isEmpty(),"Candidate VGA without TDP can be listed");
   check(BuildPcExcel.write(noGpuTdp).length>0,"Excel export tolerates unknown VGA TDP");
-  Files.write(Path.of(args.length>0?args[0]:"/tmp/test-quote.xlsx"),BuildPcExcel.write(q));
+  if (args.length > 0) Files.write(Path.of(args[0]), BuildPcExcel.write(q));
  }
 }

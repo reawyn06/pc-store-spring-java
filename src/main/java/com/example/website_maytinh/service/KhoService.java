@@ -13,6 +13,7 @@ import com.example.website_maytinh.repository.ImportOrderRepository;
 import com.example.website_maytinh.repository.SupplierRepository;
 import com.example.website_maytinh.repository.PrebuiltComponentRepository;
 import com.example.website_maytinh.repository.ProductRepository;
+import com.example.website_maytinh.repository.ProductRepository.StockRow;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,63 +36,92 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class KhoService {
 
-    private final jakarta.persistence.EntityManager entityManager;
     private final ProductRepository productRepository;
     private final PrebuiltComponentRepository prebuiltComponentRepository;
     private final ImportOrderRepository importOrderRepository;
     private final SupplierRepository supplierRepository;
 
     /** Trừ tồn kho cho toàn bộ đơn. Kiểm tra đủ hàng trước, nếu thiếu thì không trừ gì cả. */
-    public void deductForOrder(Order order) {
-        Map<Long, Integer> need = requirementsOf(order.getOrderDetails());
-        Map<Long, Product> products = loadProducts(need);
+    record Deduction(String shortage, Map<Long, StockRow> products) {}
+
+    Deduction deductForOrder(Map<Long, Integer> need) {
+        Map<Long, StockRow> products = loadProducts(need);
 
         // 1. Kiểm tra đủ tồn kho cho tất cả linh kiện trước
         for (Map.Entry<Long, Integer> e : need.entrySet()) {
-            Product p = products.get(e.getKey());
-            int stock = nz(p.getStockQuantity());
+            StockRow p = products.get(e.getKey());
+            int stock = nz(p.getQuantity());
             if (stock < e.getValue()) {
-                throw new IllegalStateException("Không đủ tồn kho cho \"" + p.getName()
-                        + "\" (còn " + stock + ", cần " + e.getValue() + ").");
+                return new Deduction(shortageMessage(p, stock, e.getValue()), Map.of());
             }
         }
         // 2. Trừ kho
         for (Map.Entry<Long, Integer> e : need.entrySet()) {
-            Product p = products.get(e.getKey());
+            StockRow p = products.get(e.getKey());
             if (productRepository.deductStockIfAvailable(p.getId(), e.getValue()) != 1) {
                 throw new IllegalStateException("Không đủ tồn kho cho \"" + p.getName() + "\".");
             }
-            entityManager.refresh(p, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
         }
+        return new Deduction(null, products);
+    }
+
+    private String shortageMessage(StockRow product, int stock, int quantity) {
+        return "Không đủ tồn kho cho " + product.getName() + " (còn " + stock + ", cần " + quantity + ").";
+    }
+
+    String competingShortage(Order order, Map<Long, Integer> deducted, Map<Long, StockRow> products) {
+        Map<Long, Integer> need = requirementsOf(order.getOrderDetails());
+        need.keySet().retainAll(deducted.keySet());
+        for (var entry : need.entrySet()) {
+            StockRow product = products.get(entry.getKey());
+            int previous = nz(product.getQuantity());
+            int stock = previous - deducted.get(entry.getKey());
+            int quantity = entry.getValue();
+            if (stock < quantity && previous >= quantity) {
+                return shortageMessage(product, stock, quantity);
+            }
+        }
+        return null;
     }
 
     /** Hoàn lại tồn kho khi đơn đã trừ kho bị hủy. */
     public void restoreForOrder(Order order) {
         Map<Long, Integer> need = requirementsOf(order.getOrderDetails());
-        Map<Long, Product> products = loadProducts(need);
+        loadProducts(need);
         for (Map.Entry<Long, Integer> e : need.entrySet()) {
-            Product p = products.get(e.getKey());
-            if (productRepository.incrementStock(p.getId(), e.getValue()) != 1) {
+            if (productRepository.incrementStock(e.getKey(), e.getValue()) != 1) {
                 throw new IllegalStateException("Sản phẩm không còn tồn tại.");
             }
-            entityManager.refresh(p, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
         }
     }
 
     /** Cộng tồn kho theo phiếu nhập. */
-    public void increaseForImport(ImportOrder importOrder) {
-        if (importOrder.getImportOrderDetails() == null) return;
+    private void increaseForImport(ImportOrder importOrder) {
         Map<Long, Integer> add = new LinkedHashMap<>();
         for (ImportOrderDetail d : importOrder.getImportOrderDetails()) {
-            add.merge(d.getProduct().getId(), d.getQuantity(), Integer::sum);
+            if (d.getQuantity() == null || d.getQuantity() <= 0) {
+                throw new IllegalStateException("Phiếu có số lượng sản phẩm không hợp lệ.");
+            }
+            try {
+                add.merge(d.getProduct().getId(), d.getQuantity(), Math::addExact);
+            } catch (ArithmeticException overflow) {
+                throw new IllegalStateException("Tổng số lượng của một sản phẩm vượt giới hạn.");
+            }
         }
-        Map<Long, Product> products = loadProducts(add);
+        Map<Long, StockRow> products = loadProducts(add);
         for (Map.Entry<Long, Integer> e : add.entrySet()) {
-            Product p = products.get(e.getKey());
-            if (productRepository.incrementStock(p.getId(), e.getValue()) != 1) {
+            StockRow product = products.get(e.getKey());
+            if (!ProductType.COMPONENT.name().equals(product.getKind())) {
+                throw new IllegalStateException("Sản phẩm không còn là linh kiện nhập kho: " + product.getSku());
+            }
+            if ((long) nz(product.getQuantity()) + e.getValue() > Integer.MAX_VALUE) {
+                throw new IllegalStateException("Tồn kho vượt giới hạn cho " + product.getSku());
+            }
+        }
+        for (Map.Entry<Long, Integer> e : add.entrySet()) {
+            if (productRepository.incrementStock(e.getKey(), e.getValue()) != 1) {
                 throw new IllegalStateException("Sản phẩm không còn tồn tại.");
             }
-            entityManager.refresh(p, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
         }
     }
 
@@ -99,7 +129,7 @@ public class KhoService {
      * Tính số lượng linh kiện cần dùng cho các dòng trong đơn.
      * Key = id linh kiện, Value = số lượng cần trừ.
      */
-    private Map<Long, Integer> requirementsOf(List<OrderDetail> details) {
+    Map<Long, Integer> requirementsOf(List<OrderDetail> details) {
         Map<Long, Integer> need = new LinkedHashMap<>();
         if (details == null) return need;
 
@@ -120,11 +150,10 @@ public class KhoService {
         return need;
     }
 
-    private Map<Long, Product> loadProducts(Map<Long, ?> keys) {
-        Map<Long, Product> map = new HashMap<>();
-        for (Product p : productRepository.lockProducts(keys.keySet())) {
-            // Refresh with a locking read: a plain refresh may use the transaction's older snapshot.
-            entityManager.refresh(p, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+    private Map<Long, StockRow> loadProducts(Map<Long, ?> keys) {
+        Map<Long, StockRow> map = new HashMap<>();
+        if (keys.isEmpty()) return map;
+        for (StockRow p : productRepository.lockStockRows(keys.keySet())) {
             map.put(p.getId(), p);
         }
         if (map.size() != keys.size()) {
@@ -193,8 +222,18 @@ public class KhoService {
         importOrder.setImportOrderDetails(details);
         importOrder.setTotalAmount(total);
 
-        ImportOrder saved = importOrderRepository.save(importOrder);
-        increaseForImport(saved);
-        return saved;
+        return importOrderRepository.save(importOrder);
+    }
+
+    public boolean receiveImport(Long id) {
+        ImportOrder receipt = importOrderRepository.lockImport(id)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiếu nhập."));
+        if (importOrderRepository.isReceivedWithLock(id) != 0) return false;
+        if (receipt.getImportOrderDetails().isEmpty()) {
+            throw new IllegalStateException("Phiếu nhập chưa có sản phẩm.");
+        }
+        increaseForImport(receipt);
+        receipt.setReceivedAt(java.time.LocalDateTime.now());
+        return true;
     }
 }

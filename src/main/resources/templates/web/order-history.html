@@ -79,6 +79,12 @@
 
                 <div class="card-body">
                     <!-- Vòng lặp chi tiết sản phẩm trong orderDetails (Bảng order_details) -->
+                    <div th:if="${order.cancellationReason}" class="alert alert-warning py-2" th:text="${order.cancellationReason}"></div>
+                    <p th:if="${order.trackingNumber != null}" class="mb-2">
+                        Vận chuyển qua <strong th:text="${order.shippingCarrier}"></strong>
+                        · Mã vận đơn <strong th:text="${order.trackingNumber}"></strong>
+                        <span th:if="${order.deliveredAt}" th:text="' · Đã giao lúc ' + ${#temporals.format(order.deliveredAt, 'dd/MM/yyyy HH:mm')}"></span>
+                    </p>
                     <div th:each="detail : ${order.orderDetails}" class="d-flex align-items-center justify-content-between py-2 border-bottom">
                         <div class="d-flex align-items-center gap-3">
                             <img th:src="${detail.product.thumbnail}" class="rounded border" style="width: 50px; height: 50px; object-fit: cover;" alt="Product">

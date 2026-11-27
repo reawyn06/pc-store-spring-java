@@ -39,6 +39,9 @@ public class ImportOrder {
     @Column(columnDefinition = "TEXT")
     private String note;
 
+    @Column(name = "received_at")
+    private LocalDateTime receivedAt;
+
     @OneToMany(mappedBy = "importOrder", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<ImportOrderDetail> importOrderDetails;
 }

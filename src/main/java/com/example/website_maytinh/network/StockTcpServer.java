@@ -46,6 +46,7 @@ public final class StockTcpServer implements AutoCloseable {
 
     public int port() { return listener.getLocalPort(); }
     public boolean isRunning() { return running; }
+    public int workerCount() { return workers.getMaximumPoolSize(); }
 
     private void acceptLoop() {
         while (running) {
@@ -71,12 +72,14 @@ public final class StockTcpServer implements AutoCloseable {
              DataOutputStream output = new DataOutputStream(socket.getOutputStream())) {
             String command = readFrame(input, 128);
             String reply;
-            if (!command.startsWith("STOCK\t") || command.substring(6).isBlank()
+            boolean trace = command.startsWith("TRACE\t");
+            if ((!trace && !command.startsWith("STOCK\t")) || command.substring(6).isBlank()
                     || command.substring(6).length() > 50 || command.substring(6).contains("\t")) {
                 reply = "ERROR\tYêu cầu không hợp lệ";
             } else {
                 reply = lookup.apply(command.substring(6).trim());
             }
+            if (trace) reply = Thread.currentThread().getName() + "\t" + reply;
             writeFrame(output, reply);
             System.getLogger(getClass().getName()).log(System.Logger.Level.INFO,
                     "Inventory lookup handled by " + Thread.currentThread().getName());

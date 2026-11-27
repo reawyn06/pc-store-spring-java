@@ -98,6 +98,16 @@ CREATE TABLE prebuilt_components (
 -- ==========================================
 
 -- Bảng Đơn đặt hàng
+CREATE TABLE shipping_carriers (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(20) NOT NULL UNIQUE,
+    name VARCHAR(100) NOT NULL
+);
+
+INSERT INTO shipping_carriers (code, name) VALUES
+    ('PCSTD', 'PC Store Tiêu chuẩn (mô phỏng)'),
+    ('PCEXP', 'PC Store Nhanh (mô phỏng)');
+
 CREATE TABLE orders (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NULL, -- Nullable cho khách vãng lai
@@ -111,8 +121,15 @@ CREATE TABLE orders (
     order_date DATETIME DEFAULT CURRENT_TIMESTAMP,
     total_amount DECIMAL(15, 2) NOT NULL,
     payment_method VARCHAR(50) NOT NULL, -- vd: 'COD', 'VNPAY'
+    cancellation_reason VARCHAR(255),
+    shipping_carrier VARCHAR(100),
+    shipping_carrier_id BIGINT NULL,
+    tracking_number VARCHAR(100),
+    shipped_at DATETIME,
+    delivered_at DATETIME,
     status ENUM('PENDING', 'CONFIRMED', 'SHIPPING', 'COMPLETED', 'CANCELLED') DEFAULT 'PENDING',
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_orders_shipping_carrier FOREIGN KEY (shipping_carrier_id) REFERENCES shipping_carriers(id)
 );
 
 -- Bảng Chi tiết đơn hàng
@@ -141,6 +158,7 @@ CREATE TABLE suppliers (
 
 -- Bảng Phiếu nhập hàng
 CREATE TABLE import_orders (
+    received_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     supplier_id INT NOT NULL,
     user_id BIGINT NOT NULL, -- Người lập phiếu nhập
@@ -179,3 +197,6 @@ CREATE TABLE catalog_related_sources (
  source_url VARCHAR(1024) NOT NULL,
  FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
 );
+
+CREATE TABLE order_approval_lock (id INT PRIMARY KEY);
+INSERT INTO order_approval_lock (id) VALUES (1);

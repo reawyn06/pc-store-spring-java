@@ -45,6 +45,8 @@ public class InventoryNetworkService {
     public boolean isAvailable() { return server != null && server.isRunning(); }
     public int getPort() { return server != null ? server.port() : port; }
 
+    public int getWorkerCount() { return server == null ? 0 : server.workerCount(); }
+
     @PreDestroy
     public void stop() {
         if (server != null) server.close();

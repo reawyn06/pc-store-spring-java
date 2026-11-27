@@ -11,7 +11,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.http.ResponseEntity;
-import org.springframework.beans.factory.annotation.Value;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.AddressException;
 import java.security.Principal;
 import java.util.*;
 
@@ -23,7 +24,6 @@ public class CartCheckoutController {
     private final OrderRepository orders;
     private final StoreCheckout checkout;
     private final EmailService email;
-    @Value("${app.order-email:false}") private boolean sendEmail;
 
     @ModelAttribute(value="cart",binding=false)
     public Cart cart(HttpSession session) {
@@ -102,7 +102,7 @@ public class CartCheckoutController {
             @RequestParam String addressDetail,@RequestParam(defaultValue="") String orderNote,@RequestParam String paymentMethod,
             Principal principal,RedirectAttributes flash){
         if(receiverName.isBlank()||receiverName.length()>100||!receiverPhone.matches("[+0-9 ()-]{8,20}")||province.isBlank()||province.length()>100||
-            district.isBlank()||district.length()>100||addressDetail.isBlank()||addressDetail.length()>255||receiverEmail.length()>100||!"COD".equals(paymentMethod)){
+            district.isBlank()||district.length()>100||addressDetail.isBlank()||addressDetail.length()>255||!validEmail(receiverEmail)||!"COD".equals(paymentMethod)){
             flash.addFlashAttribute("errorMsg","Vui lòng kiểm tra thông tin giao hàng và phương thức thanh toán.");return "redirect:/checkout";
         }
         Order order=new Order();
@@ -113,9 +113,29 @@ public class CartCheckoutController {
             catch(IllegalArgumentException e){flash.addFlashAttribute("errorMsg",e.getMessage());return "redirect:/cart";}
         }
         flash.addFlashAttribute("successMsg","Đã tiếp nhận đơn hàng #"+order.getId());
-        if(sendEmail && !receiverEmail.isBlank())try{email.sendOrderSuccessEmail(receiverEmail,order);}catch(org.springframework.mail.MailException e){flash.addFlashAttribute("errorMsg","Đơn đã lưu, gửi email xác nhận chưa thành công.");}
+        if (email.isOrderEmailEnabled() && order.getReceiverEmail() != null && !order.getReceiverEmail().isBlank()) {
+            try {
+                email.sendOrderSuccessEmail(order);
+            } catch (org.springframework.mail.MailException failure) {
+                System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING,
+                        "Không gửi được email tiếp nhận đơn #" + order.getId(), failure);
+                flash.addFlashAttribute("errorMsg", "Đơn đã lưu, gửi email xác nhận chưa thành công.");
+            }
+        }
         return "redirect:/orders/history";
     }
+    private boolean validEmail(String value) {
+        if (value.isBlank()) return true;
+        if (value.length() > 100) return false;
+        try {
+            var address = new InternetAddress(value.trim(), true);
+            address.validate();
+            return address.getPersonal() == null;
+        } catch (AddressException e) {
+            return false;
+        }
+    }
+
     @GetMapping("/orders/history")
     public String history(Principal principal,Model model){
         var customer=users.findByUsername(principal.getName()).orElseThrow();

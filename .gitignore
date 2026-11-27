@@ -38,6 +38,7 @@ build/
 .env.*
 !.env.example
 src/main/resources/application-local.properties
+/application-local.properties
 *.log
 .DS_Store
 Thumbs.db

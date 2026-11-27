@@ -20,6 +20,13 @@ public class BuildPcRestController {
     public List<Candidate> candidates(@RequestParam Integer categoryId,@RequestBody Request request) {
         return service.candidates(categoryId,request);
     }
+    @GetMapping("/recommendation")
+    public ResponseEntity<Quote> recommend(@RequestParam java.math.BigDecimal budget,
+                                          @RequestParam(required = false) List<Long> previous) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(service.recommend(budget, previous == null ? List.of() : previous));
+    }
+
     @PostMapping("/quote")
     public Quote quote(@RequestBody Request request) { return service.quote(request); }
     @PostMapping("/export/excel")

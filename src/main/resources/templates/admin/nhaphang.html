@@ -31,19 +31,20 @@
                         <th>Nhà cung cấp</th>
                         <th>Người lập</th>
                         <th class="text-end">Tổng tiền</th>
-                        <th>Ghi chú</th>
+                        <th>Trạng thái</th><th>Ghi chú</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:if="${#lists.isEmpty(imports)}">
-                        <td colspan="6" class="text-center text-muted">Chưa có phiếu nhập nào.</td>
+                        <td colspan="7" class="text-center text-muted">Chưa có phiếu nhập nào.</td>
                     </tr>
                     <tr th:each="i : ${imports}">
-                        <td th:text="'#' + ${i.id}">#1</td>
+                        <td><a th:href="@{/admin/nhaphang/{id}(id=${i.id})}" th:text="'#' + ${i.id}">#1</a></td>
                         <td th:text="${#temporals.format(i.importDate, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
                         <td th:text="${i.supplier.name}">NCC</td>
                         <td th:text="${i.user.fullName}">Admin</td>
                         <td class="text-end text-nowrap" th:text="${#numbers.formatDecimal(i.totalAmount, 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                        <td th:text="${i.receivedAt == null ? 'Chờ đối chiếu' : 'Đã nhập kho'}"></td>
                         <td th:text="${i.note ?: '—'}">—</td>
                     </tr>
                     </tbody>

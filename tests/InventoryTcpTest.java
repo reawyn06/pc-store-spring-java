@@ -40,6 +40,13 @@ public class InventoryTcpTest {
             }
             if (peak.get() != 4) throw new AssertionError("Peak threads: " + peak);
             if (!StockTcpClient.lookup(port, "MISSING").equals("NOT_FOUND")) throw new AssertionError("Missing SKU");
+            String trace = StockTcpClient.lookupWithWorker(port, "CPU-TRACE");
+            if (!trace.matches("stock-worker-[1-4]\tOK\tCPU-TRACE\tCPU Tiếng Việt\t7\t1200000")) {
+                throw new AssertionError(trace);
+            }
+            if (!StockTcpClient.lookupWithWorker(port, "MISSING").matches("stock-worker-[1-4]\tNOT_FOUND")) {
+                throw new AssertionError("Missing SKU trace");
+            }
             try {
                 StockTcpClient.lookup(port, "bad\nSKU");
                 throw new AssertionError("Expected validation error");

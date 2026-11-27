@@ -11,7 +11,6 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class StoreCheckout {
-    private final jakarta.persistence.EntityManager entityManager;
     private final BuildPcService builder;
     private final ProductRepository products;
     private final OrderRepository orders;
@@ -43,6 +42,7 @@ public class StoreCheckout {
     @Transactional
     public Order place(Cart cart, String username, Order order) {
         if (cart.getItems().isEmpty()) throw new IllegalArgumentException("Giỏ hàng đang trống.");
+        orders.lockCheckoutGate();
         Map<Long,Integer> totals = new TreeMap<>();
         Map<String,List<Item>> builds = new LinkedHashMap<>();
         for (CartItem item : cart.getItems()) {
@@ -69,7 +69,11 @@ public class StoreCheckout {
             details.add(d);
         }
         order.setOrderDetails(details);
-        order.setUser(users.findByUsername(username).orElseThrow());
+        User customer = users.findByUsername(username).orElseThrow();
+        order.setUser(customer);
+        if (order.getReceiverEmail() == null || order.getReceiverEmail().isBlank()) {
+            order.setReceiverEmail(customer.getEmail());
+        }
         order.setTotalAmount(cart.getTotalAmount());
         order.setStatus(OrderStatus.PENDING);
         return orders.save(order);
@@ -77,9 +81,10 @@ public class StoreCheckout {
     @Transactional
     public void cancel(Long id,String username) {
         Order order=orders.lockOrder(id).orElseThrow(()->new IllegalArgumentException("Không tìm thấy đơn."));
-        entityManager.refresh(order,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
-        if (order.getUser()==null || !username.equals(order.getUser().getUsername()) || order.getStatus()!=OrderStatus.PENDING)
+        if (order.getUser()==null || !username.equals(order.getUser().getUsername())
+                || !OrderStatus.PENDING.name().equals(orders.currentLockedStatus(id).getStatus()))
             throw new IllegalArgumentException("Chỉ được hủy đơn của bạn khi đang chờ xử lý.");
+        order.setCancellationReason("Khách hàng yêu cầu hủy đơn.");
         order.setStatus(OrderStatus.CANCELLED);
     }
 }

@@ -8,6 +8,14 @@ public final class StockTcpClient {
     private StockTcpClient() { }
 
     public static String lookup(int port, String sku) throws IOException {
+        return lookup(port, sku, "STOCK");
+    }
+
+    public static String lookupWithWorker(int port, String sku) throws IOException {
+        return lookup(port, sku, "TRACE");
+    }
+
+    private static String lookup(int port, String sku, String command) throws IOException {
         if (sku == null || sku.isBlank() || sku.length() > 50 || sku.contains("\t")
                 || sku.contains("\n") || sku.contains("\r")) {
             throw new IllegalArgumentException("Mã SKU phải có từ 1 đến 50 ký tự, không chứa ký tự xuống dòng.");
@@ -17,7 +25,7 @@ public final class StockTcpClient {
             socket.setSoTimeout(5000);
             try (DataOutputStream output = new DataOutputStream(socket.getOutputStream());
                  DataInputStream input = new DataInputStream(socket.getInputStream())) {
-                StockTcpServer.writeFrame(output, "STOCK\t" + sku.trim());
+                StockTcpServer.writeFrame(output, command + "\t" + sku.trim());
                 return StockTcpServer.readFrame(input, 4096);
             }
         }

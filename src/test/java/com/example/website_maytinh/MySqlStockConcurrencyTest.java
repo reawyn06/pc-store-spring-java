@@ -70,20 +70,14 @@ class MySqlStockConcurrencyTest {
                     TransactionTemplate transaction = new TransactionTemplate(transactions);
                     transaction.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
                     transaction.setTimeout(20);
-                    try {
-                        transaction.executeWithoutResult(status -> {
-                            // Establish the stale snapshot/context before either update starts.
-                            orders.findById(id).orElseThrow();
-                            jdbc.queryForObject("SELECT stock_quantity FROM products WHERE id=?",Integer.class,product);
-                            try { barrier.await(10,TimeUnit.SECONDS); }
-                            catch (Exception error) { throw new RuntimeException(error); }
-                            service.updateStatus(id,target);
-                        });
-                        return true;
-                    } catch (IllegalStateException expected) {
-                        if (expected.getMessage()!=null && expected.getMessage().startsWith("Không đủ tồn kho")) return false;
-                        throw expected;
-                    }
+                    return transaction.execute(status -> {
+                        // Establish the stale snapshot/context before either update starts.
+                        orders.findById(id).orElseThrow();
+                        jdbc.queryForObject("SELECT stock_quantity FROM products WHERE id=?",Integer.class,product);
+                        try { barrier.await(10,TimeUnit.SECONDS); }
+                        catch (Exception error) { throw new RuntimeException(error); }
+                        return service.updateStatus(id, target).status() == target;
+                    });
                 }));
             }
             List<Boolean> results = new ArrayList<>();
@@ -98,7 +92,7 @@ class MySqlStockConcurrencyTest {
         assertEquals(1,results.stream().filter(Boolean::booleanValue).count());
         assertEquals(0,jdbc.queryForObject("SELECT stock_quantity FROM products WHERE id=?",Integer.class,product));
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM orders WHERE id IN (?,?) AND status='CONFIRMED'",Integer.class,a,b));
-        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM orders WHERE id IN (?,?) AND status='PENDING'",Integer.class,a,b));
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM orders WHERE id IN (?,?) AND status='CANCELLED' AND cancellation_reason IS NOT NULL",Integer.class,a,b));
     }
 
     @Test void confirmingSameOrderTwiceDeductsOnce() throws Exception {

@@ -14,6 +14,18 @@ import java.util.List;
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select g from OrderApprovalLock g where g.id = 1")
+    java.util.Optional<com.example.website_maytinh.entity.OrderApprovalLock> checkoutGate();
+
+    default void lockCheckoutGate() {
+        checkoutGate().orElseThrow(() -> new IllegalStateException("Chưa có khóa xử lý đơn hàng. Hãy cập nhật database."));
+    }
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from Order o where o.status = :status order by o.id")
+    List<Order> lockByStatus(@Param("status") OrderStatus status);
+
     List<Order> findByUserId(Long userId);
 
     List<Order> findByStatus(OrderStatus status);
@@ -46,4 +58,13 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from Order o where o.id=:id")
     java.util.Optional<Order> lockOrder(@Param("id") Long id);
+
+    interface LockedStatus {
+        String getStatus();
+        String getReason();
+    }
+
+    // A scalar locking read bypasses the persistence context and the repeatable-read snapshot.
+    @Query(value = "SELECT status, cancellation_reason AS reason FROM orders WHERE id = :id FOR UPDATE", nativeQuery = true)
+    LockedStatus currentLockedStatus(@Param("id") Long id);
 }

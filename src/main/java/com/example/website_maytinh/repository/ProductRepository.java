@@ -50,6 +50,18 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Product p where p.id in :ids order by p.id")
     List<Product> lockProducts(@Param("ids") Collection<Long> ids);
+    interface StockRow {
+        Long getId();
+        String getName();
+        String getSku();
+        Integer getQuantity();
+        String getKind();
+    }
+
+    @Query(value = "SELECT id, name, sku, stock_quantity AS quantity, product_type AS kind "
+            + "FROM products WHERE id IN (:ids) ORDER BY id FOR UPDATE", nativeQuery = true)
+    java.util.List<StockRow> lockStockRows(@Param("ids") java.util.Collection<Long> ids);
+
     /** Atomic guard at the database: a snapshot value can never overwrite stock. */
     @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
     @Query(value = "UPDATE products SET stock_quantity=COALESCE(stock_quantity,0)-:quantity "

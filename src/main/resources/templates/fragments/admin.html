@@ -24,6 +24,7 @@
         <a th:href="@{/admin/categories}" th:classappend="${active == 'categories'} ? 'active'" th:attr="aria-current=${active == 'categories'} ? 'page' : null">Danh mục</a>
         <a th:href="@{/admin/attributes}" th:classappend="${active == 'attributes'} ? 'active'" th:attr="aria-current=${active == 'attributes'} ? 'page' : null">Thuộc tính</a>
         <a th:href="@{/admin/donhang}" th:classappend="${active == 'orders'} ? 'active'" th:attr="aria-current=${active == 'orders'} ? 'page' : null">Đơn hàng</a>
+        <a th:href="@{/admin/giaohang}" th:classappend="${active == 'delivery'} ? 'active'" th:attr="aria-current=${active == 'delivery'} ? 'page' : null">Giao hàng</a>
         <a th:href="@{/admin/nhaphang}" th:classappend="${active == 'imports'} ? 'active'" th:attr="aria-current=${active == 'imports'} ? 'page' : null">Nhập kho</a>
         <a th:href="@{/admin/inventory-network}" th:classappend="${active == 'inventory-network'} ? 'active'" th:attr="aria-current=${active == 'inventory-network'} ? 'page' : null">Tra cứu tồn kho</a>
         <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'active'" th:attr="aria-current=${active == 'users'} ? 'page' : null">Người dùng</a>
@@ -35,6 +36,16 @@
 <div th:fragment="flash" class="mb-3">
     <div th:if="${success}" class="alert alert-success mb-2" role="status" th:text="${success}"></div>
     <div th:if="${error}" class="alert alert-danger mb-2" role="alert" th:text="${error}"></div>
+</div>
+
+<div th:fragment="carrierField(carriers)">
+    <label class="form-label d-block mb-1">Đơn vị vận chuyển
+        <select name="carrierId" class="form-select" required>
+            <option value="">Chọn đơn vị vận chuyển</option>
+            <option th:each="carrier : ${carriers}" th:value="${carrier.id}" th:text="${carrier.name}"></option>
+        </select>
+    </label>
+    <p class="form-text mt-0 mb-2">Đơn vị vận chuyển cấp mã khi nhận đơn.</p>
 </div>
 
 <footer th:fragment="footer" class="admin-footer">

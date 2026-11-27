@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head(${title})}"></head>
+<body class="admin-ui">
+<nav th:replace="~{fragments/admin :: nav('imports')}"></nav>
+<main class="container py-4">
+    <a th:href="@{/admin/nhaphang}">Danh sách phiếu nhập</a>
+    <h1 class="fs-3 mt-3" th:text="'Phiếu nhập #' + ${receipt.id}"></h1>
+    <div class="alert alert-success" role="status" th:if="${success}" th:text="${success}"></div>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+    <section class="admin-card">
+        <p>Nhà cung cấp <strong th:text="${receipt.supplier.name}"></strong></p>
+        <p th:if="${receipt.note}" th:text="${receipt.note}"></p>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>SKU</th><th>Sản phẩm</th><th class="text-end">Số lượng</th><th class="text-end">Giá nhập</th></tr></thead>
+                <tbody>
+                <tr th:each="line : ${receipt.importOrderDetails}">
+                    <td th:text="${line.product.sku}"></td><td th:text="${line.product.name}"></td>
+                    <td class="text-end" th:text="${line.quantity}"></td>
+                    <td class="text-end text-nowrap" th:text="${#numbers.formatDecimal(line.importPrice, 1, 'POINT', 0, 'COMMA')} + ' đ'"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <form th:if="${receipt.receivedAt == null}" method="post" th:action="@{/admin/nhaphang/{id}/xacnhan(id=${receipt.id})}">
+            <div class="form-check mb-3">
+                <input id="checked" name="checked" value="true" type="checkbox" class="form-check-input" required>
+                <label for="checked" class="form-check-label">Tôi đã đối chiếu nhà cung cấp, mã sản phẩm và số lượng với hàng thực nhận.</label>
+            </div>
+            <button type="submit" class="btn btn-primary">Xác nhận và cộng tồn kho</button>
+        </form>
+        <p th:if="${receipt.receivedAt != null}" class="mb-0 text-success"
+           th:text="'Đã nhập kho lúc ' + ${#temporals.format(receipt.receivedAt, 'dd/MM/yyyy HH:mm')}"></p>
+    </section>
+</main>
+<footer th:replace="~{fragments/admin :: footer}"></footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

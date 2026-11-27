@@ -41,19 +41,34 @@
                               th:text="${T(com.example.website_maytinh.service.DonHangService).statusLabel(order.status)}">Chờ xử lý</span>
                     </p>
 
+                    <p th:if="${order.cancellationReason}" class="alert alert-warning py-2" th:text="${order.cancellationReason}"></p>
+                    <dl th:if="${order.trackingNumber != null}" class="small mb-3">
+                        <dt>Vận chuyển</dt><dd th:text="${order.shippingCarrier}"></dd>
+                        <dt>Mã vận đơn</dt><dd th:text="${order.trackingNumber}"></dd>
+                        <dt th:if="${order.shippedAt}">Bàn giao lúc</dt>
+                        <dd th:if="${order.shippedAt}" th:text="${#temporals.format(order.shippedAt, 'dd/MM/yyyy HH:mm')}"></dd>
+                        <dt th:if="${order.deliveredAt}">Đã giao lúc</dt>
+                        <dd th:if="${order.deliveredAt}" th:text="${#temporals.format(order.deliveredAt, 'dd/MM/yyyy HH:mm')}"></dd>
+                    </dl>
                     <div th:if="${#lists.isEmpty(nextStatuses)}" class="text-muted small">
                         Đơn đã ở trạng thái cuối, không thể đổi tiếp.
                     </div>
                     <div th:unless="${#lists.isEmpty(nextStatuses)}">
                         <p class="small text-muted mb-2">
-                            Xác nhận đơn sẽ tự động trừ tồn kho. Hủy đơn đã xác nhận sẽ hoàn lại tồn kho.
+                            Duyệt đơn sẽ trừ tồn kho và tự hủy các đơn đang chờ nếu đơn này dùng hết số lượng họ cần.
                         </p>
                         <form th:each="s : ${nextStatuses}" th:action="@{/admin/donhang/{id}/trangthai(id=${order.id})}"
-                              method="post" class="d-inline-block mb-2">
+                              method="post" th:class="${s.name() == 'SHIPPING' ? 'd-block mb-3' : 'd-inline-block mb-2'}">
                             <input type="hidden" name="status" th:value="${s}">
+                            <div th:if="${s.name() == 'SHIPPING'}" class="mb-2">
+                                <div th:replace="~{fragments/admin :: carrierField(${carriers})}"></div>
+                            </div>
                             <button type="submit" class="btn btn-sm me-2"
                                     th:classappend="${s.name() == 'CANCELLED'} ? 'btn-outline-danger' : 'btn-primary'"
-                                    th:text="${T(com.example.website_maytinh.service.DonHangService).statusLabel(s)}">
+                                    th:text="${s.name() == 'SHIPPING' ? 'Bàn giao vận chuyển' :
+                                      (s.name() == 'COMPLETED' ? 'Xác nhận đã giao' :
+                                      (s.name() == 'CANCELLED' and order.status.name() == 'SHIPPING' ? 'Xác nhận hàng đã trả về kho' :
+                                      (s.name() == 'CONFIRMED' ? 'Duyệt đơn' : 'Hủy đơn')))}">
                                 Cập nhật
                             </button>
                         </form>

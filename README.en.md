@@ -25,8 +25,7 @@ node --version
 
 ```text
 Website_MayTinh/
-  README.md                 Language selector
-  README.vi.md              Vietnamese guide
+  README.md                 Vietnamese guide
   README.en.md              English guide
   pom.xml                   Maven configuration
   mvnw / mvnw.cmd           Maven Wrapper
@@ -45,22 +44,13 @@ Open the directory containing `pom.xml`. Run all commands below from that direct
 
 ### New, empty database
 
-Run these files in order using MySQL Workbench or the MySQL CLI:
+Run SQL files numbered 01 through 10 in the [database](database) directory in order. File 01 creates the MySQL schema, files 02–09 add sample data, and file 10 checks the results.
 
-1. `database/01_computer_store_db_mysql.sql`
-2. `database/02_build_pc_attributes.sql`
+### Existing database
 
-The first script creates `computer_store_db`, tables and the 157-product catalog. The second adds technical attributes matched by SKU. Do not run the initialization scripts over a database containing existing orders.
+Back up the database and run the [workflow migration](database/migrate_order_warehouse_workflows.sql) once if the order_approval_lock table does not exist. The migration preserves historical receipts as received and adds order cancellation, shipment and receipt information.
 
-### Existing Build PC / integrated database
-
-- Back up the database before schema changes.
-- If the catalog and attributes already exist, do not reimport the two initialization scripts.
-- If the password-reset columns are missing, use `database/03_integrate_existing.sql`.
-- If those columns already exist, no further migration is needed. The migration checks for existing columns; read it before running it.
-- `database/research/` contains earlier verification SQL references, not required installation steps.
-
-The current seed is not a complete demonstration dataset for every business table. Orders, imports and suppliers are created while using the application. This source normalization does not add seed records to those tables.
+If the database has no `shipping_carriers` table, run the [shipping carrier migration](database/migrate_shipping_carriers.sql) after the workflow migration. Historical tracking numbers remain visible.
 
 ## 4. Configuration and startup
 
@@ -104,7 +94,7 @@ Open `http://localhost:8080`. Customers register at `/register`. Sign in as `adm
 
 ### Optional email
 
-Email is not required for the application to start. For Gmail SMTP, set:
+Order email is enabled when a sender address is configured. Set APP_ORDER_EMAIL=false to disable it or SMTP_FROM if the sender differs from the SMTP account. For Gmail SMTP, set:
 
 ```text
 SMTP_HOST=smtp.gmail.com
@@ -125,7 +115,11 @@ Image uploads allow 5 MB per file and 8 MB per request. `server.tomcat.max-part-
 - Checkout: authentication is required to place a COD order. Customers can review order history and cancel pending orders under the existing rules.
 - Admin: product/category/attribute CRUD, account/role management, order processing, inventory imports, suppliers and sales statistics.
 - Confirming an order deducts inventory; eligible cancellation restores deducted stock. Cart access is synchronized; inventory updates use transactions and JPA locks.
-- TCP inventory lookup: `/admin/inventory-network` or the administration menu.
+- Receiving: create a receipt, verify the actual SKUs and quantities, and confirm to add stock.
+- Shipping: choose a carrier at handoff, then mark the order delivered or returned to stock. The simulated carrier issues the tracking number. Real tracking numbers require a carrier API integration.
+- Budget builder: find a compatible, in-stock PC between the selected budget minus VND 5 million (floored at zero) and the selected budget. Request another build to see a different combination when available.
+- When approval uses stock needed by another pending order, the affected order is cancelled and the reason appears in order history. SMTP also sends a cancellation email when configured.
+- Parallel TCP inventory lookup can show the worker and response time: `/admin/inventory-network` or the administration menu.
 
 VNPAY is not integrated. Upgrading a prebuilt PC directly on its detail page and PDF quotation export are not completed features. Reports should describe the implemented COD/Excel scope accurately.
 
@@ -142,7 +136,7 @@ java -cp target/tcp-client com.example.website_maytinh.network.StockTcpClient TH
 
 Replace the sample SKU with one present in your database. If the server port changes, pass the same port to the client. Use separate terminals for multiple clients, or run `StockTcpClient.main()` in IntelliJ with Program arguments `SKU 9091`.
 
-An `OK` reply contains SKU/name/stock/price; `NOT_FOUND` means the SKU was not found. The server has four workers, a bounded queue, timeouts and resource.
+An `OK` reply contains SKU/name/stock/price; `NOT_FOUND` means the SKU was not found. The server has four workers, a bounded queue, timeouts and resource cleanup.
 
 ## 7. Checks and packaging
 

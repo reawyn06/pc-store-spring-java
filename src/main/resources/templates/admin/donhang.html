@@ -11,7 +11,10 @@
     <div class="container">
         
 
-        <h3 class="fw-bold mb-3">Quản lý đơn hàng</h3>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h3 class="fw-bold mb-0">Quản lý đơn hàng</h3>
+            <a class="btn btn-outline-primary" th:href="@{/admin/giaohang}">Chọn đơn giao</a>
+        </div>
 
         <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
         <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
@@ -59,6 +62,9 @@
                         <td>
                             <span class="badge bg-info text-dark"
                                   th:text="${T(com.example.website_maytinh.service.DonHangService).statusLabel(o.status)}">Chờ xử lý</span>
+                            <div class="small text-muted mt-1" th:if="${o.cancellationReason}" th:text="${o.cancellationReason}"></div>
+                            <div class="small text-muted mt-1" th:if="${o.status.name() == 'SHIPPING' and o.trackingNumber != null}"
+                                 th:text="${o.shippingCarrier + ' · ' + o.trackingNumber}"></div>
                         </td>
                         <td class="text-end">
                             <a class="btn btn-sm btn-outline-primary" th:href="@{/admin/donhang/{id}(id=${o.id})}">Xem</a>

@@ -25,8 +25,7 @@ node --version
 
 ```text
 Website_MayTinh/
-  README.md                 Điểm vào, chọn ngôn ngữ
-  README.vi.md              Hướng dẫn tiếng Việt
+  README.md                 Hướng dẫn tiếng Việt
   README.en.md              English guide
   pom.xml                   Cấu hình Maven
   mvnw / mvnw.cmd           Maven Wrapper
@@ -45,22 +44,11 @@ Mở thư mục có `pom.xml` trong IntelliJ. Mọi lệnh bên dưới chạy t
 
 ### Database mới, trống
 
-Chạy theo đúng thứ tự trong MySQL Workbench hoặc MySQL CLI:
+Chạy các script đánh số từ 01 đến 10 trong thư mục [database](database) theo thứ tự. Script 01 tạo cấu trúc MySQL, các script 02–09 nạp dữ liệu mẫu và script 10 kiểm tra kết quả.
 
-1. `database/01_computer_store_db_mysql.sql`
-2. `database/02_build_pc_attributes.sql`
+### Database đã có dữ liệu
 
-Script đầu tạo `computer_store_db`, bảng và danh mục 157 sản phẩm. Script thứ hai gắn thông số kỹ thuật theo SKU. Không dùng các script này để ghi đè database đang có đơn hàng.
-
-### Database đã dùng từ bản Build PC/tích hợp
-
-- Sao lưu database trước khi cập nhật schema.
-- Nếu đã có đủ sản phẩm/thông số, không nhập lại hai script tạo mới.
-- Nếu thiếu hai cột phục vụ đặt lại mật khẩu, dùng `database/03_integrate_existing.sql`.
-- Nếu các cột đó đã có, không cần migration lại. Script migration có kiểm tra tồn tại; vẫn nên đọc trước khi chạy.
-- `database/research/` là tài liệu SQL tham khảo của các đợt xác minh dữ liệu, không phải bước cài đặt bắt buộc.
-
-Bộ seed hiện chưa phải bộ dữ liệu mẫu hoàn chỉnh cho mọi bảng nghiệp vụ. Đơn hàng/phiếu nhập/nhà cung cấp được tạo trong quá trình dùng; chưa bổ sung seed các bảng đó trong lần chuẩn hóa source này.
+Sao lưu database và chạy [migration nghiệp vụ](database/migrate_order_warehouse_workflows.sql) một lần nếu database chưa có bảng order_approval_lock. Migration giữ lịch sử phiếu nhập cũ ở trạng thái đã nhận và thêm cột lưu lý do hủy, thông tin vận chuyển và thời điểm nhận hàng.
 
 ## 4. Cấu hình và chạy
 
@@ -104,7 +92,7 @@ Mở `http://localhost:8080`. Khách đăng ký tại `/register`. Đăng nhập
 
 ### Email tùy chọn
 
-Mặc định không bắt buộc gửi email để website khởi động. Để dùng Gmail SMTP, đặt:
+Ứng dụng bật email đơn hàng khi đã cấu hình địa chỉ gửi. Đặt APP_ORDER_EMAIL=false để tắt hoặc SMTP_FROM nếu địa chỉ gửi khác tài khoản SMTP. Để dùng Gmail SMTP, đặt:
 
 ```text
 SMTP_HOST=smtp.gmail.com
@@ -125,7 +113,11 @@ Mật khẩu SMTP là mật khẩu ứng dụng, không phải mật khẩu đă
 - Thanh toán: đăng nhập để đặt hàng COD; xem lịch sử và hủy đơn đang chờ theo điều kiện.
 - Admin: quản lý sản phẩm/danh mục/thuộc tính, tài khoản/quyền; đơn hàng, nhập kho, nhà cung cấp và thống kê.
 - Xác nhận đơn trừ kho, hủy đơn đã trừ kho sẽ hoàn kho theo luồng trạng thái. Giỏ hàng có đồng bộ; cập nhật tồn kho dùng transaction/khóa JPA.
-- Tra cứu tồn kho TCP: `/admin/inventory-network` hoặc menu admin.
+- Nhập kho: lập phiếu, đối chiếu mã sản phẩm và số lượng thực nhận rồi mới xác nhận cộng tồn.
+- Giao hàng: nhập đơn vị vận chuyển và mã vận đơn khi bàn giao, xác nhận đã giao hoặc đã trả hàng về kho.
+- Tự chọn cấu hình: nhập ngân sách để tìm bộ PC còn hàng, tổng giá không vượt ngân sách và không có xung đột theo quy tắc hiện có.
+- Nếu các đơn đang chờ tranh cùng lượng tồn, đơn được duyệt trước trừ kho. Đơn bị thiếu vì lần duyệt này chuyển sang đã hủy, hiện lý do trong lịch sử mua hàng và gửi email nếu đã cấu hình SMTP.
+- Tra cứu tồn kho TCP song song, xem luồng xử lý và thời gian phản hồi: `/admin/inventory-network` hoặc menu admin.
 
 VNPAY chưa tích hợp; nâng cấp linh kiện ngay trong trang chi tiết PC và xuất PDF báo giá không thuộc chức năng đã hoàn tất. Tài liệu báo cáo cần phản ánh đúng phạm vi COD/Excel hiện có.
 

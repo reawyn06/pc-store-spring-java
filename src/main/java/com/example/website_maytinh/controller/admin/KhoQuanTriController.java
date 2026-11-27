@@ -90,21 +90,56 @@ public class KhoQuanTriController {
         model.addAttribute("title", "Đơn hàng #" + id + " - Admin");
         model.addAttribute("order", order);
         model.addAttribute("nextStatuses", donHangService.allowedNextStatuses(order));
+        if (order.getStatus() == OrderStatus.CONFIRMED) {
+            model.addAttribute("carriers", donHangService.availableCarriers());
+        }
         return "admin/donhangchitiet";
     }
 
     @PostMapping("/donhang/{id}/trangthai")
     public String doiTrangThai(@PathVariable Long id,
                                @RequestParam OrderStatus status,
+                               @RequestParam(required = false) Long carrierId,
                                RedirectAttributes redirectAttributes) {
+        updateOrder(id, status, carrierId, redirectAttributes);
+        return "redirect:/admin/donhang/" + id;
+    }
+
+    @GetMapping("/giaohang")
+    public String delivery(Model model) {
+        model.addAttribute("title", "Giao hàng");
+        model.addAttribute("readyOrders", orderRepository.findByStatusOrderByOrderDateDesc(OrderStatus.CONFIRMED));
+        model.addAttribute("shippingOrders", orderRepository.findByStatusOrderByOrderDateDesc(OrderStatus.SHIPPING));
+        model.addAttribute("carriers", donHangService.availableCarriers());
+        return "admin/giaohang";
+    }
+
+    @PostMapping("/giaohang/{id}")
+    public String updateDelivery(@PathVariable Long id, @RequestParam OrderStatus status,
+                                 @RequestParam(required = false) Long carrierId, RedirectAttributes flash) {
+        if (status == OrderStatus.SHIPPING || status == OrderStatus.COMPLETED) {
+            updateOrder(id, status, carrierId, flash);
+        } else {
+            flash.addFlashAttribute("error", "Hãy chọn thao tác bàn giao hoặc xác nhận đã giao.");
+        }
+        return "redirect:/admin/giaohang";
+    }
+
+    private void updateOrder(Long id, OrderStatus status, Long carrierId,
+                             RedirectAttributes redirectAttributes) {
         try {
-            donHangService.updateStatus(id, status);
-            redirectAttributes.addFlashAttribute("success",
-                    "Đã cập nhật đơn #" + id + " sang \"" + DonHangService.statusLabel(status) + "\".");
+            var result = donHangService.updateStatus(id, status, carrierId);
+            if (result.status() == OrderStatus.CANCELLED && status == OrderStatus.CONFIRMED) {
+                redirectAttributes.addFlashAttribute("error", "Đơn đã hủy. " + (result.reason() == null ? "" : result.reason()));
+            } else {
+                String note = result.cancelledOrders() == 0 ? "" :
+                        " Đã tự động hủy " + result.cancelledOrders() + " đơn khác do thiếu hàng.";
+                redirectAttributes.addFlashAttribute("success",
+                        "Đơn #" + id + " đã cập nhật thành " + DonHangService.statusLabel(result.status()) + "." + note);
+            }
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/admin/donhang/" + id;
     }
 
     // ===================== NHẬP HÀNG =====================
@@ -151,12 +186,37 @@ public class KhoQuanTriController {
             ImportOrder saved = khoService.createImport(
                     user, supplierId, note, productIds, quantities, importPrices);
             redirectAttributes.addFlashAttribute("success",
-                    "Đã tạo phiếu nhập #" + saved.getId() + " và cộng tồn kho.");
-            return "redirect:/admin/nhaphang";
+                    "Đã lập phiếu #" + saved.getId() + ". Đối chiếu hàng thực nhận rồi xác nhận nhập kho.");
+            return "redirect:/admin/nhaphang/" + saved.getId();
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
             return "redirect:/admin/nhaphang/taomoi";
         }
+    }
+
+    @GetMapping("/nhaphang/{id}")
+    public String reviewImport(@PathVariable Long id, Model model, RedirectAttributes flash) {
+        var receipt = importOrderRepository.findById(id);
+        if (receipt.isEmpty()) {
+            flash.addFlashAttribute("error", "Không tìm thấy phiếu nhập.");
+            return "redirect:/admin/nhaphang";
+        }
+        model.addAttribute("title", "Đối chiếu phiếu nhập");
+        model.addAttribute("receipt", receipt.get());
+        return "admin/nhaphangchitiet";
+    }
+
+    @PostMapping("/nhaphang/{id}/xacnhan")
+    public String receiveImport(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean checked,
+                                RedirectAttributes flash) {
+        try {
+            if (!checked) throw new IllegalArgumentException("Hãy xác nhận đã đối chiếu phiếu và hàng thực nhận.");
+            boolean received = khoService.receiveImport(id);
+            flash.addFlashAttribute("success", received ? "Đã xác nhận hàng và cộng tồn kho." : "Phiếu đã nhập kho trước đó.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/nhaphang/" + id;
     }
 
     private User currentUser(Principal principal) {
